@@ -1,0 +1,115 @@
+package fn10.bedrockr.ui.base;
+
+import com.formdev.flatlaf.ui.FlatLineBorder;
+import com.formdev.flatlaf.util.HiDPIUtils;
+import com.formdev.flatlaf.util.ScaledImageIcon;
+import fn10.bedrockr.Launcher;
+import fn10.bedrockr.utils.RFileOperations;
+import fn10.bedrockr.ui.util.ImageUtilities;
+import fn10.bedrockr.utils.RLogUtils;
+import org.jspecify.annotations.NonNull;
+
+import java.awt.*;
+import java.awt.event.ActionListener;
+import java.net.URI;
+
+import javax.swing.*;
+import javax.swing.border.LineBorder;
+
+public class RFrame extends JFrame {
+
+    public final SpringLayout Lay = new SpringLayout();
+    public final SpringLayout Lay2 = new SpringLayout();
+
+    public final JPanel BottomBar = new JPanel();
+
+    public static final int titleImgW = 168;
+    public static final int titleImageH = 36;
+
+    public static final JLabel verText = new JLabel(RFileOperations.VERSION);
+
+    public final JButton websiteButton = new JButton(new ScaledImageIcon(ImageUtilities.getIcon("/website.png")));
+    public final JButton ghButton = new JButton(new ScaledImageIcon(ImageUtilities.getIcon("/gh.png")));
+    public final JButton sdButton = new JButton(new ScaledImageIcon(ImageUtilities.getIcon("/sd.png")));
+
+    public final JLabel titleImg = new JLabel(ImageUtilities
+            .ResizeImageByURL(RFrame.class.getResource("/ui/BrandingFullWShadow.png"), titleImgW, titleImageH,
+                    Image.SCALE_AREA_AVERAGING));
+
+    public RFrame(int CloseOperation, String WindowTitle, Dimension Size, boolean Resizeable) {
+        this(CloseOperation, WindowTitle, Size, Resizeable, !Resizeable);
+    }
+
+    public RFrame(int CloseOperation, String WindowTitle, Dimension Size, boolean Resizeable, boolean hasBottomBar) {
+        super(WindowTitle + " - bedrockR " + RFileOperations.VERSION);
+        setIconImage(Launcher.ICON);
+        
+        BottomBar.setBackground(Color.GREEN);
+        BottomBar.setPreferredSize(new Dimension(0, 40));
+
+        titleImg.setSize(new Dimension(titleImgW, titleImageH));
+
+        BottomBar.setLayout(Lay2);
+        BottomBar.add(titleImg);
+
+        Lay.putConstraint(SpringLayout.SOUTH, BottomBar, 0, SpringLayout.SOUTH, getContentPane());
+        Lay.putConstraint(SpringLayout.WEST, BottomBar, 0, SpringLayout.WEST, getContentPane());
+        Lay.putConstraint(SpringLayout.EAST, BottomBar, 0, SpringLayout.EAST, getContentPane());
+
+        // bottom bar contraints
+        Lay2.putConstraint(SpringLayout.WEST, titleImg, 5, SpringLayout.WEST, BottomBar);
+        Lay2.putConstraint(SpringLayout.VERTICAL_CENTER, titleImg, 0, SpringLayout.VERTICAL_CENTER, BottomBar);
+        Lay2.putConstraint(SpringLayout.VERTICAL_CENTER, ghButton, 0, SpringLayout.VERTICAL_CENTER, BottomBar);
+        Lay2.putConstraint(SpringLayout.VERTICAL_CENTER, sdButton, 0, SpringLayout.VERTICAL_CENTER, BottomBar);
+        Lay2.putConstraint(SpringLayout.VERTICAL_CENTER, websiteButton, 0, SpringLayout.VERTICAL_CENTER, BottomBar);
+
+        Lay2.putConstraint(SpringLayout.EAST, websiteButton, -5, SpringLayout.EAST, BottomBar);
+        Lay2.putConstraint(SpringLayout.EAST, ghButton, -5, SpringLayout.WEST, websiteButton);
+        Lay2.putConstraint(SpringLayout.EAST, sdButton, -5, SpringLayout.WEST, ghButton);
+
+        Lay2.putConstraint(SpringLayout.SOUTH, verText, 0, SpringLayout.SOUTH, titleImg);
+        Lay2.putConstraint(SpringLayout.EAST, verText, -5, SpringLayout.WEST, sdButton);
+
+        Dimension buttonsizes = new Dimension(36, 36);
+        websiteButton.setPreferredSize(buttonsizes);
+        ghButton.setPreferredSize(buttonsizes);
+        sdButton.setPreferredSize(buttonsizes);
+
+        websiteButton.setToolTipText("bedrockR's Website");
+        ghButton.setToolTipText("bedrockR's Github Repository");
+        sdButton.setToolTipText("bedrockR's Stardance Page");
+
+        websiteButton.addActionListener(openLink("https://bedrockr.xplate.dev"));
+        ghButton.addActionListener(openLink("https://github.com/xFN10x/bedrockR"));
+        sdButton.addActionListener(openLink("https://stardance.hackclub.com/projects/336"));
+
+        verText.setForeground(Color.white);
+
+        if (hasBottomBar)
+            add(BottomBar);
+
+        BottomBar.add(websiteButton);
+        BottomBar.add(ghButton);
+        BottomBar.add(sdButton);
+        BottomBar.add(verText);
+
+        setLayout(Lay);
+        setResizable(Resizeable);
+        setPreferredSize(Size);
+
+        setDefaultCloseOperation(CloseOperation);
+
+        pack();
+        setLocation(ImageUtilities.getScreenCenter(this));
+    }
+
+    private static @NonNull ActionListener openLink(String url) {
+        return _ -> {
+            try {
+                Desktop.getDesktop().browse(new URI(url));
+            } catch (Exception e1) {
+                RLogUtils.warnException(e1);
+            }
+        };
+    }
+}
