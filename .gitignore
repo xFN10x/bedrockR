@@ -182,3 +182,4 @@ target
 .gradle
 README.html
 .exercism
+/bootstrap/obj
