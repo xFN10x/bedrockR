@@ -183,3 +183,5 @@ target
 README.html
 .exercism
 /bootstrap/obj
+/br-csharp/.vs/bedrockR-csharp.slnx
+/br-csharp/bootstrap/obj
