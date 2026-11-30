@@ -1,0 +1,88 @@
+package fn10.bedrockr.utils;
+
+import com.formdev.flatlaf.util.SystemFileChooser;
+import com.google.gson.JsonSyntaxException;
+import fn10.bedrockr.addons.element.interfaces.SourcelessElementFile;
+import jakarta.annotation.Nonnull;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import static fn10.bedrockr.utils.RFileOperations.gson;
+
+public class SettingsFile extends SourcelessElementFile {
+
+    ///This is used in load() if it's not saved yet.
+    private static SettingsFile CACHE = null;
+
+    @RAnnotation.HelpMessage("The path to the com.mojang folder. Do not change unless you know what you are doing.")
+    @RAnnotation.FieldDetails(Optional = false, displayName = "com.mojang Path")
+    @RAnnotation.Order(1)
+    @RAnnotation.PathType(SystemFileChooser.DIRECTORIES_ONLY)
+    @RAnnotation.SettingsCategory(RAnnotation.SettingsCategory.SettingsCategorys.File)
+    public Path comMojangPath = null;
+    public List<String> currentBPSynced = new ArrayList<>();
+    public List<String> currentRPSynced = new ArrayList<>();
+
+    public Long LastTimeBlockTexturesCachedPrismarineJSMCDataVersionID = null;
+    //Appearance
+    @RAnnotation.HelpMessage("The appearance of bedrockR")
+    @RAnnotation.FieldDetails(Optional = false, displayName = "Theme")
+    @RAnnotation.StringDropdownField(strict = true, value = "_THEMENAMES")
+    @RAnnotation.Order(1)
+    @RAnnotation.RequiresRestart
+    @RAnnotation.SettingsCategory(RAnnotation.SettingsCategory.SettingsCategorys.Appearance)
+    public String theme = Theme.BedrockRDark.getName();
+
+    //Network
+    @RAnnotation.HelpMessage("Whether or not you want to share the name of each element, you make. Along with the name of your workspace, the date, and the bedrockR version used to create the element.")
+    @RAnnotation.FieldDetails(Optional = false, displayName = "Share Element & Workspace Data")
+    @RAnnotation.Order(1)
+    @RAnnotation.SettingsCategory(RAnnotation.SettingsCategory.SettingsCategorys.Network)
+    public Boolean shareElementAndWorkspaceData = null;
+    @RAnnotation.HelpMessage("If you want to share each workspace you create, and more data about the elements you make. Planned to be used for examples on the bedrockR Wiki.")
+    @RAnnotation.FieldDetails(Optional = false, displayName = "Share Extra Data")
+    @RAnnotation.Order(2)
+    @RAnnotation.SettingsCategory(RAnnotation.SettingsCategory.SettingsCategorys.Network)
+    public Boolean shareExtraData = null;
+
+    public final static Path SavePath = RFileOperations.getBaseDirectory().toPath().resolve("settings.json");
+   
+    /**
+     * Save this settings file to the bedrockR home.
+     */
+    public void save() {
+        CACHE = null;
+        var json = gson.toJson(this);
+        try {
+            RFileOperations.write(SavePath,
+                    """
+                           // bedrockR Settings file, DO NOT EDIT BY HAND!
+                           """
+                    + json);
+            RFileOperations.setComMojangDir(comMojangPath);
+        } catch (IOException e) {
+            RFileOperations.LOG.log(java.util.logging.Level.SEVERE, "Exception thrown", e);
+        }
+    }
+
+    public static @Nonnull SettingsFile load() {
+        if (CACHE != null) return CACHE;
+        try {
+            if (!SavePath.toFile().exists()) {
+                new SettingsFile().save();
+            }
+
+            final SettingsFile sf = gson.fromJson(RFileOperations.readStr(SavePath), SettingsFile.class);
+            CACHE = sf;
+            return sf;
+        } catch (JsonSyntaxException | IOException e) {
+            RFileOperations.LOG.log(java.util.logging.Level.SEVERE, "Exception thrown", e);
+            return new SettingsFile();
+        }
+    }
+}
