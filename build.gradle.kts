@@ -27,6 +27,8 @@ val winVer = "0.9.3"
 val numVer = 10
 
 val installerVer = "1.0"
+val installerName = "install-bedrockr"
+
 val updaterName = "brupdater"
 
 sourceSets {
@@ -77,56 +79,10 @@ java {
 }
 
 application {
-    sourceSets {
-        main {
-            mainClass = "fn10.bedrockr.Launcher"
-        }
-        named("updater") {
-            mainClass = "fn10.bedrockr.updater.Updater"
-        }
-        named("bootstrap") {
-            mainClass = "fn10.bedrockr.bootstrap.Bootstrap"
-        }
-        named("installer") {
-            mainClass = "fn10.bedrockr.installer.Installer"
-            compileClasspath += sourceSets.main.get().output
-        }
-
-    }
+    mainClass = "fn10.bedrockr.Launcher"
 }
 
-graalvmNative {
-    //toolchainDetection.set(true)
-    binaries {
-        create("updaterDev") {
-            imageName.set(updaterName)
-            mainClass.set("fn10.bedrockr.updater.Main")
-            verbose.set(true)
-            sharedLibrary.set(false)
-            quickBuild.set(true)
-            buildArgs.add("--emit build-report")
-
-            // Combine the compile and runtime classpaths/classes for this source set
-            classpath.from(
-                sourceSets.named("updater").get().output
-            )
-        }
-        create("updaterRelease") {
-            imageName.set(updaterName)
-            mainClass.set("fn10.bedrockr.updater.Main")
-            verbose.set(true)
-            sharedLibrary.set(false)
-            buildArgs.addAll("--emit build-report", "-Os")
-
-            // Combine the compile and runtime classpaths/classes for this source set
-            classpath.from(
-                sourceSets.named("updater").get().output
-            )
-        }
-    }
-}
-
-tasks.register<DefaultTask>("makeInstallerResources") {
+tasks.named("processInstallerResources") {
     dependsOn("shadowJar")
     doLast {
         val jdkLoc = System.getProperty("java.home");
@@ -163,6 +119,50 @@ tasks.register<DefaultTask>("makeInstallerResources") {
         bedrockRJarOutput.write(bedrockRInput.readAllBytes())
     }
 }
+
+graalvmNative {
+    //toolchainDetection.set(true)
+    binaries {
+        create("updaterDev") {
+            imageName.set(updaterName)
+            mainClass.set("fn10.bedrockr.updater.Updater")
+            verbose.set(true)
+            sharedLibrary.set(false)
+            quickBuild.set(true)
+            buildArgs.add("--emit build-report")
+
+            // Combine the compile and runtime classpaths/classes for this source set
+            classpath.from(
+                sourceSets.named("updater").get().output
+            )
+        }
+        create("updaterRelease") {
+            imageName.set(updaterName)
+            mainClass.set("fn10.bedrockr.updater.Updater")
+            verbose.set(true)
+            sharedLibrary.set(false)
+            buildArgs.addAll("--emit build-report", "-Os")
+
+            // Combine the compile and runtime classpaths/classes for this source set
+            classpath.from(
+                sourceSets.named("updater").get().output
+            )
+        }
+
+        create("installerDev") {
+            imageName.set(installerName)
+            mainClass.set("fn10.bedrockr.installer.Installer")
+            verbose.set(true)
+            sharedLibrary.set(false)
+            buildArgs.addAll("--emit build-report"/*, "-Os"*/)
+
+            classpath.from(
+                sourceSets.named("installer").get().output
+            )
+        }
+    }
+}
+
 tasks.register<ShadowJar>("makeInstallerJar") {
     dependsOn("makeInstallerResources")
     description = "Create a jar for the installer"
