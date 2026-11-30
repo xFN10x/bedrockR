@@ -15,6 +15,25 @@
     <Nullable>enable</Nullable>
     <InvariantGlobalization>true</InvariantGlobalization>
     <AssemblyTitle>brbootstrap</AssemblyTitle>
+	  
+	  <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+	  <SignAssembly>False</SignAssembly>
+	  <IncludeNativeLibrariesForSelfExtract>True</IncludeNativeLibrariesForSelfExtract>
+	  <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
+	  <ApplicationIcon>icon.ico</ApplicationIcon>
+  </PropertyGroup> 
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <DebugType>portable</DebugType>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+
+	<ItemGroup>
+		<Compile Include="Bootstrap.cs" />
+		<EmbeddedResource Include="icon.ico"></EmbeddedResource>
+	</ItemGroup>
 
 </Project>
