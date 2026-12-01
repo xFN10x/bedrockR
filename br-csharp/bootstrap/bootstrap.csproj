@@ -1,0 +1,39 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+
+	  <PublishSingleFile>true</PublishSingleFile>
+	  <SelfContained>true</SelfContained>
+	  <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+	  <PublishReadyToRun>true</PublishReadyToRun>
+	  <PublishAot>true</PublishAot>
+	  <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+
+	  <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AssemblyTitle>brbootstrap</AssemblyTitle>
+	  
+	  <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+	  <SignAssembly>False</SignAssembly>
+	  <IncludeNativeLibrariesForSelfExtract>True</IncludeNativeLibrariesForSelfExtract>
+	  <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
+	  <ApplicationIcon>icon.ico</ApplicationIcon>
+  </PropertyGroup> 
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+    <DebugType>portable</DebugType>
+  </PropertyGroup>
+
+	<ItemGroup>
+		<Compile Include="Bootstrap.cs" />
+		<EmbeddedResource Include="icon.ico"></EmbeddedResource>
+	</ItemGroup>
+
+</Project>
