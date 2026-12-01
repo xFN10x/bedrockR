@@ -5,6 +5,7 @@ import org.codehaus.plexus.archiver.zip.ZipArchiver
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.util.zip.DeflaterOutputStream
+import kotlin.io.path.pathString
 
 plugins {
     application
@@ -25,16 +26,12 @@ repositories {
 val strVersion = "a3.0PRE2"
 val winVer = "0.9.3"
 val numVer = 10
-
-val installerVer = "1.0"
-val installerName = "install-bedrockr"
+var installerVer = 0
 
 val updaterName = "brupdater"
 
 sourceSets {
     create("updater")
-    create("bootstrap")
-    create("installer")
 }
 
 buildscript {
@@ -49,13 +46,6 @@ buildscript {
 
 dependencies {
     implementation("org.codehaus.plexus:plexus-archiver:4.14.0")
-    "installerImplementation"("org.codehaus.plexus:plexus-archiver:4.14.0")
-    "installerImplementation"("com.google.guava:guava:33.8.0-jre")
-
-    "installerImplementation"("com.google.code.gson:gson:2.15.0")
-    "installerImplementation"("com.formdev:flatlaf:3.8")
-    "installerImplementation"("net.java.dev.jna:jna-platform:5.19.1")
-    
     implementation("com.google.guava:guava:33.8.0-jre")
 
     api("com.google.code.gson:gson:2.15.0")
@@ -82,35 +72,37 @@ application {
     mainClass = "fn10.bedrockr.Launcher"
 }
 
-tasks.named("processInstallerResources") {
+tasks.register<Task>("createInstallerBundle") {
     dependsOn("shadowJar")
     doLast {
+        val bundleExportPath = kotlin.io.path.Path("${layout.projectDirectory}/br-csharp/installer/assets/bundle")
+        Files.createDirectories(bundleExportPath)
         val jdkLoc = System.getProperty("java.home");
         logger.quiet("Creating installer resources, with jdk at: ${jdkLoc}")
         val json = """
         {
             "version": "$strVersion",
             "winVer": "$winVer",
-            "jdkVer": "${System.getProperty("java.version")}",
-            "installerVer": "$installerVer",
-            "numVer": "$numVer"
+            "jdkLevel": 25,
+            "installerVer": $installerVer,
+            "numVer": $numVer
         }
         """.trimIndent()
 
         FileUtils.write(
-            File("${layout.buildDirectory.get()}/resources/installer/data.json"), json,
+            File("${bundleExportPath.pathString}/data.json"), json,
             Charsets.UTF_8
         )
 
         // Now zip the jdk.
         val jdkArchiver = ZipArchiver()
-        jdkArchiver.destFile = File("${layout.buildDirectory.get()}/resources/installer/jdk.zip")
+        jdkArchiver.destFile = File("${bundleExportPath.pathString}/jdk.zip")
         jdkArchiver.addFileSet(DefaultFileSet.fileSet(File(jdkLoc)))
         jdkArchiver.createArchive()
 
         val bedrockRJarOutput = DeflaterOutputStream(
             FileUtils.newOutputStream(
-                File("${layout.buildDirectory.get()}/resources/installer/bedrockRZiped.dat"),
+                File("${bundleExportPath.pathString}/bedrockRZiped.dat"),
                 false
             )
         )
@@ -148,107 +140,8 @@ graalvmNative {
                 sourceSets.named("updater").get().output
             )
         }
-
-        create("installerDev") {
-            imageName.set(installerName)
-            mainClass.set("fn10.bedrockr.installer.Installer")
-            verbose.set(true)
-            sharedLibrary.set(false)
-            buildArgs.addAll("--emit build-report"/*, "-Os"*/)
-
-            classpath.from(
-                sourceSets.named("installer").get().output
-            )
-        }
     }
 }
-
-tasks.register<ShadowJar>("makeInstallerJar") {
-    dependsOn("makeInstallerResources")
-    description = "Create a jar for the installer"
-
-    archiveBaseName = "bedrockR-Installer"
-    archiveVersion = strVersion
-    destinationDirectory = layout.buildDirectory.dir("installerJars")
-    archiveClassifier = ""
-
-    from(sourceSets.named("installer").get().output)
-}
-
-/*
-tasks.register<Sync>("JpackagePrepare") {
-    description = "Prepares the input for JPackage. (not portable)"
-    dependsOn("shadowJar", "nativeUpdaterReleaseCompile")
-
-    into(layout.buildDirectory.dir("jpackageInclude"))
-    from(layout.buildDirectory.file("native/nativeUpdaterReleaseCompile/${updaterName}.exe"))
-    from(tasks.named("shadowJar"))
-}
-
-tasks.jpackage {
-    dependsOn("JpackagePrepare")
-    
-    //Add updater to path with jar for input.
-    val buildDir = project.layout.buildDirectory
-    val inputDir = buildDir.dir("jpackageInclude");
-    input.set(inputDir)
-    destination.set(buildDir.dir("builtDist"))
-    appVersion.set(winver)
-
-    appName.set("bedrockR")
-    vendor.set("_FN10_")
-    mainJar.set("bedrockR-$strVersion.jar")
-    mainClass.set("fn10.bedrockr.Launcher")
-
-    fileAssociations = project.fileTree("fileAsso")
-
-    windows {
-        type.set(org.panteleyev.jpackage.ImageType.MSI)
-        //delegate.winConsole = true
-        winMenu = true
-        winShortcutPrompt = true
-        winPerUserInstall = true
-        winDirChooser = true
-        winHelpUrl = "https://github.com/xFN10x/bedrockR"
-        icon = layout.projectDirectory.file("iconWin.ico")
-    }
-
-    linux {
-        icon = layout.projectDirectory.file("iconLinux.png")
-        type.set(org.panteleyev.jpackage.ImageType.DEB)
-        linuxPackageName = "bedrockr"
-        linuxShortcut = true
-        linuxAppCategory = "Development"
-        linuxMenuGroup = "bedrockR"
-    }
-    
-    //why would you want this on mac? you dont even GET mc bedrock
-}
-
-
-tasks.register<org.panteleyev.jpackage.JPackageTask>("jpackagePORTABLE") {
-    description = "Creates a release that is portable. For example, and EXE in a ZIP for windows."
-    dependsOn("shadowJar")
-    input.set(project.layout.buildDirectory.dir("builtJars"))
-    destination.set(project.layout.buildDirectory.dir("builtDist"))
-    appVersion.set(winver)
-
-    appName.set("bedrockR")
-    vendor.set("_FN10_")
-    mainJar.set("bedrockR-$strVersion.jar")
-    mainClass.set("fn10.bedrockr.Launcher")
-
-    windows {
-        icon = layout.projectDirectory.file("iconWin.ico")
-    }
-
-    linux {
-        icon = layout.projectDirectory.file("iconLinux.png")
-    }
-
-    type = org.panteleyev.jpackage.ImageType.APP_IMAGE
-}
-*/
 
 tasks.named<ShadowJar>("shadowJar") {
     archiveBaseName = "bedrockR"

@@ -1,8 +1,10 @@
-using System.Text.Json;
 using bedrockRInstall.ui;
 using bedrockRInstall.util;
 using Eto;
 using Eto.Forms;
+using System.Diagnostics;
+using System.Security.Principal;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -13,7 +15,6 @@ using Font = Eto.Drawing.Font;
 using Orientation = Eto.Forms.Orientation;
 using Padding = Eto.Drawing.Padding;
 using Point = Eto.Drawing.Point;
-using System.Security.Principal;
 
 namespace bedrockRInstall
 {
@@ -55,11 +56,21 @@ namespace bedrockRInstall
             SetupStyle();
             new Application(Platform.Detect).Run(new Installer());
             //check if admin
+            //TODO: add uac helper
             var identity = WindowsIdentity.GetCurrent();
             var princible = new WindowsPrincipal(identity);
             if (!princible.IsInRole(WindowsBuiltInRole.Administrator))
             {
-                Eto.Forms.MessageBox.Show("You need to run the bedrockR Installer as administrater.", MessageBoxType.Error);
+                Console.WriteLine("Relaunching as admin...");
+
+                ProcessStartInfo proccessifno = new ProcessStartInfo
+                {
+                    FileName = Environment.ProcessPath, // Use Assembly.GetExecutingAssembly().Location for older .NET Framework
+                    UseShellExecute = true,
+                    Verb = "runas" // Triggers the Windows UAC elevation prompt
+                };
+                Process.Start(proccessifno);
+                Application.Instance.Invoke(Application.Instance.Quit); 
                 return;
             }
 
@@ -208,10 +219,17 @@ namespace bedrockRInstall
 
             var bundledInfo = FileUtils.GetBundledVersionInfo();
 
+            if (bundledInfo == null)
+            {
+                Eto.Forms.MessageBox.Show("No bundled info.", MessageBoxType.Error);
+                //Application.Instance.Quit();
+                return;
+            }
+
             var installBundledButton =
                 new Button((sender, args) => InstallingForm.Install(FileUtils.GetBundledVersionInfo()))
                     { Style = "bedrockR" };
-            installBundledButton.Text = "Install Bundled (" + bundledInfo.Version + ")";
+            installBundledButton.Text = "Install " + bundledInfo.Version;
 
             main.Items.Add(top);
             main.Items.Add(bottom);

@@ -107,7 +107,7 @@ public class InstallingForm : Dialog
              ├──  Java Level: {bundleInfo.JdkLevel}
              └──  Installer Format: {bundleInfo.InstallerVersion} (current: {FileUtils.installerVer})
             """.Trim());
-        var installFolder = Directory.CreateDirectory("C:\\Program Files\\bedrockR");
+        var installFolder = Directory.CreateDirectory(@"C:\Program Files\bedrockR");
 
     }
 }
