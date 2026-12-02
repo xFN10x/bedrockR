@@ -1,6 +1,6 @@
 
 <p align="center">
-<img alt="bedrockR" src="https://raw.githubusercontent.com/xFN10x/bedrockR/refs/heads/master/src/main/resources/ui/BrandingFullWShadow.png" height=""/>
+<img alt="bedrockR" src="https://raw.githubusercontent.com/xFN10x/bedrockR/refs/heads/master/core/src/main/resources/ui/BrandingFullWShadow.png" height=""/>
 <br/>
 <img alt="GitHub Actions Workflow Status" src="https://img.shields.io/github/actions/workflow/status/xFN10x/bedrockR/gradle.yml"/>
 <img alt="Hackatime" src="https://hackatime-badge.hackclub.com/U0923KXMGUR/bedrockR"/>
