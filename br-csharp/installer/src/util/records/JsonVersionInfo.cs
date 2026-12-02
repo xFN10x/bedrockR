@@ -1,8 +1,8 @@
 ﻿using System.Text.Json.Serialization;
 
-namespace bedrockRInstall.util
+namespace bedrockRInstall.util.records
 {
-    public class JsonVersionInfo
+    public record JsonVersionInfo
     {
 
         [JsonPropertyName("version")]
@@ -15,12 +15,5 @@ namespace bedrockRInstall.util
         public required int JdkLevel;
         [JsonPropertyName("installerVer")]
         public required int InstallerVersion;
-
-        public override bool Equals(object? obj)
-        {
-            if (obj is JsonVersionInfo info)
-                return Version.Equals(info?.Version);
-            return base.Equals(obj);
-        }
     }
 }

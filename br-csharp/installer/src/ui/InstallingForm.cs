@@ -1,18 +1,29 @@
-﻿using bedrockRInstall.util;
+﻿using System.Text;
+using System.Text.Json;
+using System.Windows.Forms;
+using bedrockRInstall.util;
 using Eto.Drawing;
 using Eto.Forms;
 using Gdk;
 using System.Xml;
+using bedrockRInstall.util.records;
+using Application = Eto.Forms.Application;
 using Color = Eto.Drawing.Color;
+using HorizontalAlignment = Eto.Forms.HorizontalAlignment;
+using Label = Eto.Forms.Label;
+using MessageBox = Eto.Forms.MessageBox;
+using MessageBoxButtons = Eto.Forms.MessageBoxButtons;
+using MessageBoxDefaultButton = Eto.Forms.MessageBoxDefaultButton;
+using Orientation = Eto.Forms.Orientation;
+using ProgressBar = Eto.Forms.ProgressBar;
 
 namespace bedrockRInstall.ui;
 
 public class InstallingForm : Dialog
 {
     public readonly TextArea LogTextArea;
-    public static void Install(JsonVersionInfo? verInfo)
+    public static void Install(JsonVersionInfo verInfo)
     {
-        if (verInfo == null) return;
         if (verInfo.InstallerVersion > FileUtils.installerVer)
         {
             MessageBox.Show($"Bundle data invalid. This version of the installer doesn't support the bundle data. (this installer is version {FileUtils.installerVer}, bundle is {verInfo.InstallerVersion}",
@@ -88,16 +99,18 @@ public class InstallingForm : Dialog
         Application.Instance.Invoke(() =>
         {
             if (simplerText == "") simplerText = text;
-            else stepText.Text = text;
+            else if (simplerText == "<") stepText.Text = simplerText;
+            else stepText.Text = simplerText;
             LogTextArea.Text += "\n>";
             LogTextArea.Text += text;
             LogTextArea.ScrollToEnd();
+            Console.WriteLine(text);
         });
     }
 
     public void Install()
     {
-        Step("Extracting bundle info...");
+        Step("Extracting bundle info...", "<");
         var bundleInfo = FileUtils.GetBundledVersionInfo();
         Step($"""
             Bundle info:
@@ -108,6 +121,15 @@ public class InstallingForm : Dialog
              └──  Installer Format: {bundleInfo.InstallerVersion} (current: {FileUtils.installerVer})
             """.Trim());
         var installFolder = Directory.CreateDirectory(@"C:\Program Files\bedrockR");
-
+        var jdkDir = installFolder.CreateSubdirectory("jdk");
+        var jarDir = installFolder.CreateSubdirectory("bin");
+        var otherDir = installFolder.CreateSubdirectory("etc");
+        var installInfo = File.Create($@"{installFolder.FullName}\.installinfo");
+        var installInfoRec =
+            new InstallInfo(DateTime.Now, InstallInfoStatus.InProgress, FileUtils.installerVer, bundleInfo);
+        installInfo.Write(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(installInfoRec)));
+        Step("Created install folders");
+        
+        
     }
 }

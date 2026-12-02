@@ -1,5 +1,8 @@
 ﻿using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using bedrockRInstall.exceptions;
+using bedrockRInstall.util.records;
 
 namespace bedrockRInstall.util
 {
@@ -24,14 +27,22 @@ namespace bedrockRInstall.util
             return _assm.GetManifestResourceStream("bedrockRInstall.assets." + path);
         }
 
-        public static JsonVersionInfo? GetBundledVersionInfo()
+        public static JsonVersionInfo GetBundledVersionInfo()
         {
             var stream = GetFile("bundle.data.json");
             if (stream != null)
-                return JsonSerializer.Deserialize<JsonVersionInfo>(stream,
+            {
+                var deserialized = JsonSerializer.Deserialize<JsonVersionInfo>(stream,
                     JsonVersionInfoContext.Default.JsonVersionInfo);
-            else
-                return null;
+                if (deserialized != null)
+                    return deserialized;
+            }
+            throw new NoBundledDataException();
+        }
+
+        public static string json(Object obj, JsonTypeInfo info)
+        {
+            return JsonSerializer.Serialize(obj, info);
         }
     }
 }
