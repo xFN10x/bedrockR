@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using System.Windows.Forms;
 using bedrockRInstall.util;
@@ -6,6 +7,7 @@ using Eto.Drawing;
 using Eto.Forms;
 using Gdk;
 using System.Xml;
+using bedrockRInstall.exceptions;
 using bedrockRInstall.util.records;
 using Application = Eto.Forms.Application;
 using Color = Eto.Drawing.Color;
@@ -124,12 +126,28 @@ public class InstallingForm : Dialog
         var jdkDir = installFolder.CreateSubdirectory("jdk");
         var jarDir = installFolder.CreateSubdirectory("bin");
         var otherDir = installFolder.CreateSubdirectory("etc");
+        var tempDir = installFolder.CreateSubdirectory("temp");
         var installInfo = File.Create($@"{installFolder.FullName}\.installinfo");
+        Step("Created install folders");
         var installInfoRec =
             new InstallInfo(DateTime.Now, InstallInfoStatus.InProgress, FileUtils.installerVer, bundleInfo);
-        installInfo.Write(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(installInfoRec)));
-        Step("Created install folders");
+        installInfo.Write(Encoding.UTF8.GetBytes(FileUtils.Json(installInfoRec, JsonContext.Default.InstallInfo)));
+        Step("Created install info.", "<");
+
+        try
+        {
+            FileUtils.CopyOut("bootstrap.bootstrap.exe", $@"{installFolder.FullName}\bedrockR.exe");
+        }
+        catch (NoResource e)
+        {
+            MessageBox.Show("Couldn't find bootstrap.exe inside bundled resources. Did you publish it?");
+            Console.WriteLine(e);
+            return;
+        }
         
-        
+        Step("Extracting JDK...", "<");
+        ZipFile.ExtractToDirectoryAsync(FileUtils.GetFile("bundle.jdk.zip"), jdkDir.FullName);
+        Step("Extracted JDK.");
+
     }
 }

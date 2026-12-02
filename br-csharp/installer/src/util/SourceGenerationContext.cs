@@ -11,7 +11,7 @@ namespace bedrockRInstall.util
     [JsonSerializable(typeof(List<JsonVersionInfo>))]
     [JsonSerializable(typeof(string))]
     [JsonSerializable(typeof(int))]
-    public partial class JsonVersionInfoContext : JsonSerializerContext
+    public partial class JsonContext : JsonSerializerContext
     {
     }
 }

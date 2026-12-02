@@ -8,10 +8,12 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Microsoft.WindowsAPICodePack.Shell.PropertySystem;
 using Application = Eto.Forms.Application;
 using Button = Eto.Forms.Button;
 using Color = Eto.Drawing.Color;
 using Font = Eto.Drawing.Font;
+using MessageBox = Eto.Forms.MessageBox;
 using Orientation = Eto.Forms.Orientation;
 using Padding = Eto.Drawing.Padding;
 using Point = Eto.Drawing.Point;
@@ -53,13 +55,18 @@ namespace bedrockRInstall
         [STAThread]
         public static void Main(string[] args)
         {
+            var application = new Application(Platform.Detect);
             SetupStyle();
-            new Application(Platform.Detect).Run(new Installer());
+            if (!OperatingSystem.IsWindows())
+            {
+                MessageBox.Show(
+                    "The bedrockR installer is only designed for Windows. Please use your Linux Distro's package manager to install bedrockR.",
+                    "Error", MessageBoxButtons.OK, MessageBoxType.Error);
+                return;
+            }
             //check if admin
             //TODO: add uac helper
-            var identity = WindowsIdentity.GetCurrent();
-            var princible = new WindowsPrincipal(identity);
-            if (!princible.IsInRole(WindowsBuiltInRole.Administrator))
+            if (!UACHelper.UACHelper.IsElevated)
             {
                 Console.WriteLine("Relaunching as admin...");
 
@@ -67,13 +74,11 @@ namespace bedrockRInstall
                 {
                     FileName = Environment.ProcessPath, // Use Assembly.GetExecutingAssembly().Location for older .NET Framework
                     UseShellExecute = true,
-                    Verb = "runas" // Triggers the Windows UAC elevation prompt
                 };
-                Process.Start(proccessifno);
-                Application.Instance.Invoke(Application.Instance.Quit); 
+                UACHelper.UACHelper.StartElevated(proccessifno);
                 return;
             }
-
+            application.Run(new Installer());
         }
 
         public static void SetupStyle()

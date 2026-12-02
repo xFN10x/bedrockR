@@ -26,6 +26,18 @@ namespace bedrockRInstall.util
             }*/
             return _assm.GetManifestResourceStream("bedrockRInstall.assets." + path);
         }
+        
+        public static FileInfo CopyOut(string path, string output)
+        {
+            /*foreach (var item in assm.GetManifestResourceNames())
+            {
+                Console.WriteLine(item);
+            }*/
+            var res = _assm.GetManifestResourceStream("bedrockRInstall.assets." + path);
+            if (res == null) throw new NoResource();
+            res.CopyTo(File.Create(output));
+            return new FileInfo(output);
+        }
 
         public static JsonVersionInfo GetBundledVersionInfo()
         {
@@ -33,14 +45,14 @@ namespace bedrockRInstall.util
             if (stream != null)
             {
                 var deserialized = JsonSerializer.Deserialize<JsonVersionInfo>(stream,
-                    JsonVersionInfoContext.Default.JsonVersionInfo);
+                    JsonContext.Default.JsonVersionInfo);
                 if (deserialized != null)
                     return deserialized;
             }
             throw new NoBundledDataException();
         }
 
-        public static string json(Object obj, JsonTypeInfo info)
+        public static string Json(Object obj, JsonTypeInfo info)
         {
             return JsonSerializer.Serialize(obj, info);
         }
