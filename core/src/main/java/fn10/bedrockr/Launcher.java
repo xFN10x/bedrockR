@@ -48,6 +48,10 @@ public class Launcher {
     public final static JavaHTTPNetworkHandler NETWORK_HANDLER = new JavaHTTPNetworkHandler();
 
     public static void main(String[] args) {
+        SettingsFile settings = SettingsFile
+                .load();
+
+        if (settings.hardwareAccel) System.setProperty("sun.java2d.opengl", "true");
         RFileOperations.LOG.info("Initializing bedrockR...");
         try (final InputStream stream = Launcher.class.getResourceAsStream("/ui/Icon_huge.png")) {
             if (stream != null)
@@ -60,9 +64,6 @@ public class Launcher {
         RFileOperations.init(ImageUtilities.ImgHandler, NETWORK_HANDLER);
 
         loading.ProgressText.setText("Loading settings...");
-
-        SettingsFile settings = SettingsFile
-                .load();
 
         if (!setuplogging) {
             // set up logging

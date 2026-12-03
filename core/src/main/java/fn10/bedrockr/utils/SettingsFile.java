@@ -37,6 +37,12 @@ public class SettingsFile extends SourcelessElementFile {
     @RAnnotation.RequiresRestart
     @RAnnotation.SettingsCategory(RAnnotation.SettingsCategory.SettingsCategorys.Appearance)
     public String theme = Theme.BedrockRDark.getName();
+    @RAnnotation.HelpMessage("Whether to use a dedicated GPU to render the program.")
+    @RAnnotation.FieldDetails(Optional = false, displayName = "Hardware Acceleration")
+    @RAnnotation.Order(2)
+    @RAnnotation.RequiresRestart
+    @RAnnotation.SettingsCategory(RAnnotation.SettingsCategory.SettingsCategorys.Appearance)
+    public boolean hardwareAccel = false;
 
     //Network
     @RAnnotation.HelpMessage("Whether or not you want to share the name of each element, you make. Along with the name of your workspace, the date, and the bedrockR version used to create the element.")
