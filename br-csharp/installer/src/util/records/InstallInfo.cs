@@ -6,5 +6,5 @@ public enum InstallInfoStatus
 {
     Done,
     InProgress,
-    Updating,
+    Updating
 }

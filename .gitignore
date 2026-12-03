@@ -542,7 +542,6 @@ build/
 *.sw?
 .#*
 *#
-*~
 bin
 build
 target
@@ -555,3 +554,5 @@ README.html
 /br-csharp/.vs/bedrockR-csharp.slnx
 /br-csharp/bootstrap/obj
 /br-csharp/.vs/ProjectEvaluation
+
+*.snk

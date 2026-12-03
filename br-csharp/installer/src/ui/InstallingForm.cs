@@ -1,16 +1,17 @@
 ﻿using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
-using System.Windows.Forms;
+using bedrockRInstall.exceptions;
 using bedrockRInstall.util;
+using bedrockRInstall.util.records;
 using Eto.Drawing;
 using Eto.Forms;
-using Gdk;
-using System.Xml;
-using bedrockRInstall.exceptions;
-using bedrockRInstall.util.records;
+using GLib;
 using Application = Eto.Forms.Application;
 using Color = Eto.Drawing.Color;
+using DateTime = System.DateTime;
+using DialogResult = Eto.Forms.DialogResult;
+using FileUtils = bedrockRInstall.util.FileUtils;
 using HorizontalAlignment = Eto.Forms.HorizontalAlignment;
 using Label = Eto.Forms.Label;
 using MessageBox = Eto.Forms.MessageBox;
@@ -18,29 +19,14 @@ using MessageBoxButtons = Eto.Forms.MessageBoxButtons;
 using MessageBoxDefaultButton = Eto.Forms.MessageBoxDefaultButton;
 using Orientation = Eto.Forms.Orientation;
 using ProgressBar = Eto.Forms.ProgressBar;
+using Thread = System.Threading.Thread;
 
 namespace bedrockRInstall.ui;
 
 public class InstallingForm : Dialog
 {
-    public readonly TextArea LogTextArea;
-    public static void Install(JsonVersionInfo verInfo)
-    {
-        if (verInfo.InstallerVersion > FileUtils.installerVer)
-        {
-            MessageBox.Show($"Bundle data invalid. This version of the installer doesn't support the bundle data. (this installer is version {FileUtils.installerVer}, bundle is {verInfo.InstallerVersion}",
-                MessageBoxButtons.OK, MessageBoxType.Error, MessageBoxDefaultButton.OK);
-        }
-
-        new InstallingForm(verInfo, Directory.CreateTempSubdirectory("brinstall")).ShowModal();
-    }
-
     public readonly JsonVersionInfo Installing;
-    protected volatile Label stepText = new()
-    {
-        Text = "Starting install...",
-        Style = "bedrockR",
-    };
+    public readonly TextArea LogTextArea;
 
     protected volatile ProgressBar progress = new()
     {
@@ -50,12 +36,18 @@ public class InstallingForm : Dialog
         BackgroundColor = Color.FromRgb(0x4a4a4a)
     };
 
+    protected volatile Label stepText = new()
+    {
+        Text = "Starting install...",
+        Style = "bedrockR"
+    };
+
     public InstallingForm(JsonVersionInfo installing, DirectoryInfo tempDir)
     {
         Installing = installing;
         Title = "Installing " + Installing.Version + "...";
         Resizable = false;
-        ClientSize = new Eto.Drawing.Size(400, 300);
+        ClientSize = new Size(400, 300);
         BackgroundColor = Installer.Bg;
 
         StackLayout lay = new()
@@ -67,14 +59,13 @@ public class InstallingForm : Dialog
 
         var logoImg = new ImageView
         {
-            Image = new Eto.Drawing.Bitmap(FileUtils.GetFile("ui.BrandingFullWShadow.png")).WithSize(500, 130),
+            Image = new Bitmap(FileUtils.GetFile("ui.BrandingFullWShadow.png")).WithSize(500, 130),
             Width = 300,
-            Style = "bedrockR",
+            Style = "bedrockR"
         };
 
 
-
-        LogTextArea = new TextArea()
+        LogTextArea = new TextArea
         {
             Enabled = false,
             Width = 390,
@@ -91,9 +82,23 @@ public class InstallingForm : Dialog
 
         Content = lay;
 
-        Thread worker = new Thread(Install);
+        var worker = new Thread(() =>
+        {
+            Install();
+            
+        });
         worker.Start();
         Installer.Center(this);
+    }
+
+    public static void Install(JsonVersionInfo verInfo)
+    {
+        if (verInfo.InstallerVersion > FileUtils.installerVer)
+            MessageBox.Show(
+                $"Bundle data invalid. This version of the installer doesn't support the bundle data. (this installer is version {FileUtils.installerVer}, bundle is {verInfo.InstallerVersion}",
+                MessageBoxButtons.OK, MessageBoxType.Error, MessageBoxDefaultButton.OK);
+
+        new InstallingForm(verInfo, Directory.CreateTempSubdirectory("brinstall")).ShowModal();
     }
 
     public void Step(string text, string simplerText = "")
@@ -115,13 +120,90 @@ public class InstallingForm : Dialog
         Step("Extracting bundle info...", "<");
         var bundleInfo = FileUtils.GetBundledVersionInfo();
         Step($"""
-            Bundle info:
-             │    bedrockR Version: {bundleInfo.Version}
-             │        ├─ Numeric: {bundleInfo.NumericVersion}
-             │        └─ Sematic Version: {bundleInfo.SemVersion}
-             ├──  Java Level: {bundleInfo.JdkLevel}
-             └──  Installer Format: {bundleInfo.InstallerVersion} (current: {FileUtils.installerVer})
-            """.Trim());
+              Bundle info:
+               │    bedrockR Version: {bundleInfo.Version}
+               │        ├─ Numeric: {bundleInfo.NumericVersion}
+               │        └─ Sematic Version: {bundleInfo.SemVersion}
+               ├──  Java Level: {bundleInfo.JdkLevel}
+               └──  Installer Format: {bundleInfo.InstallerVersion} (current: {FileUtils.installerVer})
+              """.Trim());
+
+        Step("Checking for existing installation...");
+        if (Directory.Exists(@"C:\Program Files\bedrockR"))
+        {
+            Step("Install Dir exists...");
+            if (File.Exists(@"C:\Program Files\bedrockR\.installinfo"))
+            {
+                //install folder exists
+                InstallInfo? ii = null;
+                try
+                {
+                    using var str = File.OpenRead(@"C:\Program Files\bedrockR\.installinfo");
+                    ii = JsonSerializer.Deserialize(str,
+                        JsonContext.Default.InstallInfo);
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine(e);
+                }
+
+                if (ii == null)
+                    //installinfo isn't here
+                    Application.Instance.Invoke(() =>
+                    {
+                        var result = MessageBox.Show(
+                            "The installation folder already exists. Continue with install?",
+                            "Install Directory already exists.", MessageBoxButtons.YesNo, MessageBoxType.Question);
+                        if (result == DialogResult.No) return;
+                    });
+                else 
+                if (ii.Status == InstallInfoStatus.Done)
+                {
+                    //installinfo is here, and its marked as done
+                    if (ii.BundleData.NumericVersion == bundleInfo.NumericVersion)
+                        Application.Instance.Invoke(() =>
+                        {
+                            var result = MessageBox.Show(
+                                "A complete install of this version is already present. Replace it?",
+                                "Install present", MessageBoxButtons.YesNo, MessageBoxType.Question);
+                            if (result == DialogResult.No) return;
+                            Directory.Delete(@"C:\Program Files\bedrockR\", true);
+                        });
+                    else if (ii.BundleData.NumericVersion > bundleInfo.NumericVersion)
+                        Application.Instance.Invoke(() =>
+                        {
+                            var result = MessageBox.Show(
+                                "A complete install of a newer version is already present. Replace it?",
+                                "Install present", MessageBoxButtons.YesNo, MessageBoxType.Question,
+                                MessageBoxDefaultButton.No);
+                            if (result == DialogResult.No) return;
+                            Directory.Delete(@"C:\Program Files\bedrockR\", true);
+                        });
+                    else if (ii.BundleData.NumericVersion < bundleInfo.NumericVersion)
+                        Application.Instance.Invoke(() =>
+                        {
+                            var result = MessageBox.Show(
+                                "An older version is already installed. You should use the bedrockR Updater to update it. Install anyways?",
+                                "Install present", MessageBoxButtons.YesNo, MessageBoxType.Question,
+                                MessageBoxDefaultButton.No);
+                            if (result == DialogResult.No) return;
+                            Directory.Delete(@"C:\Program Files\bedrockR\", true);
+                        });
+                }
+            }
+            else
+            {
+                //installinfo isn't here
+                Application.Instance.Invoke(() =>
+                {
+                    var result = MessageBox.Show(
+                        "The installation folder already exists, but doesn't seem to have any info. Continue with install?",
+                        "Install Directory already exists.", MessageBoxButtons.YesNo, MessageBoxType.Question);
+                    if (result == DialogResult.No) return;
+                });
+            }
+        }
+
         var installFolder = Directory.CreateDirectory(@"C:\Program Files\bedrockR");
         var jdkDir = installFolder.CreateSubdirectory("jdk");
         var jarDir = installFolder.CreateSubdirectory("bin");
@@ -144,10 +226,19 @@ public class InstallingForm : Dialog
             Console.WriteLine(e);
             return;
         }
-        
-        Step("Extracting JDK...", "<");
-        ZipFile.ExtractToDirectoryAsync(FileUtils.GetFile("bundle.jdk.zip"), jdkDir.FullName);
-        Step("Extracted JDK.");
 
+        Step("Extracting JDK...");
+        ZipFile.ExtractToDirectoryAsync(FileUtils.GetFile("bundle.jdk.zip"), jdkDir.FullName);
+        Step("Extracted JDK.", "<");
+
+        Step("Extracting bedrockR...");
+        
+        var bedrockRJarOutput =
+            new ZLibStream(FileUtils.GetFile("bundle.bedrockRZiped.dat"), CompressionMode.Decompress);
+        bedrockRJarOutput.CopyTo(File.Create(@$"{jarDir.FullName}\bedrockR.jar"));
+        Step("Extracted bedrockR.", "<");
+
+        tempDir.Delete(true);
+        Step("Complete!", "<");
     }
 }
