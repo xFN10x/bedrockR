@@ -118,7 +118,6 @@ public class Installer : Form
         }
 
         //check if admin
-        //TODO: add uac helper
         if (!UACHelper.UACHelper.IsElevated)
         {
             Console.WriteLine("Relaunching as admin...");

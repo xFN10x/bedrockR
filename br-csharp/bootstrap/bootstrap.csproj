@@ -5,11 +5,10 @@
         <TargetFramework>net10.0-windows</TargetFramework>
         <_SuppressWinFormsTrimError>true</_SuppressWinFormsTrimError>
         <UseWindowsForms>true</UseWindowsForms>
-        
+
         <PublishSingleFile>true</PublishSingleFile>
         <SelfContained>true</SelfContained>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-        <PublishReadyToRun>true</PublishReadyToRun>
         <PublishAot>true</PublishAot>
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
 
@@ -20,12 +19,18 @@
 
         <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
         <SignAssembly>true</SignAssembly>
-        <IncludeNativeLibrariesForSelfExtract>True</IncludeNativeLibrariesForSelfExtract>
         <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
         <ApplicationIcon>icon.ico</ApplicationIcon>
         <Company>xFN10x</Company>
         <Product>BR Bootstrap</Product>
         <AssemblyOriginatorKeyFile>key.snk</AssemblyOriginatorKeyFile>
+
+        <OptimizationPreference>Size</OptimizationPreference>
+        <UseSystemResourceKeys>true</UseSystemResourceKeys>
+        <EventSourceSupport>false</EventSourceSupport>
+        <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+        <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+        <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
@@ -33,12 +38,18 @@
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-        <DebugType>portable</DebugType>
+        <DebugSymbols>false</DebugSymbols>
+        <DebugType>none</DebugType>
+        <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
     </PropertyGroup>
 
     <ItemGroup>
         <Compile Include="Bootstrap.cs"/>
-        <EmbeddedResource Include="icon.ico"></EmbeddedResource>
+        <EmbeddedResource Include="icon.ico"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Meziantou.Framework.Win32.Jobs" Version="4.0.12" />
     </ItemGroup>
 
 </Project>

@@ -28,12 +28,6 @@ val winVer = "0.9.3"
 val numVer = 10
 var installerVer = 0
 
-val updaterName = "brupdater"
-
-sourceSets {
-    create("updater")
-}
-
 buildscript {
     repositories {
         mavenCentral()
@@ -109,37 +103,6 @@ tasks.register<Task>("createInstallerBundle") {
         val bedrockRInput =
             Files.newInputStream(Paths.get("${layout.buildDirectory.get()}/builtJars/bedrockR-$strVersion.jar"))
         bedrockRJarOutput.write(bedrockRInput.readAllBytes())
-    }
-}
-
-graalvmNative {
-    //toolchainDetection.set(true)
-    binaries {
-        create("updaterDev") {
-            imageName.set(updaterName)
-            mainClass.set("fn10.bedrockr.updater.Updater")
-            verbose.set(true)
-            sharedLibrary.set(false)
-            quickBuild.set(true)
-            buildArgs.add("--emit build-report")
-
-            // Combine the compile and runtime classpaths/classes for this source set
-            classpath.from(
-                sourceSets.named("updater").get().output
-            )
-        }
-        create("updaterRelease") {
-            imageName.set(updaterName)
-            mainClass.set("fn10.bedrockr.updater.Updater")
-            verbose.set(true)
-            sharedLibrary.set(false)
-            buildArgs.addAll("--emit build-report", "-Os")
-
-            // Combine the compile and runtime classpaths/classes for this source set
-            classpath.from(
-                sourceSets.named("updater").get().output
-            )
-        }
     }
 }
 

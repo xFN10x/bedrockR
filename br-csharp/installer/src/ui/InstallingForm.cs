@@ -7,6 +7,7 @@ using bedrockRInstall.util;
 using bedrockRInstall.util.records;
 using Eto.Drawing;
 using Eto.Forms;
+using WindowsShortcutFactory;
 using Application = Eto.Forms.Application;
 using Color = Eto.Drawing.Color;
 using DateTime = System.DateTime;
@@ -84,21 +85,36 @@ public class InstallingForm : Dialog
 
         var worker = new Thread(() =>
         {
-            Install();
-            Application.Instance.Invoke(() =>
+            try
             {
-                var res = MessageBox.Show("Installation finished! Do you want to launch bedrockR?", "Complete", MessageBoxButtons.YesNo, MessageBoxType.Information);
-                if (res == DialogResult.Yes)
+                Install();
+                Step("Complete!", "<");
+                Application.Instance.Invoke(() =>
                 {
-                    var startInfo = new ProcessStartInfo
+                    var res = MessageBox.Show("Installation finished! Do you want to launch bedrockR?", "Complete",
+                        MessageBoxButtons.YesNo);
+                    if (res == DialogResult.Yes)
                     {
-                        FileName = @"C:\Program Files\bedrockR\bedrockR.exe",
-                        ArgumentList = { "--after-install" }
-                    };
-                    Process.Start(startInfo);
+                        var startInfo = new ProcessStartInfo
+                        {
+                            FileName = @"C:\Program Files\bedrockR\bedrockR.exe",
+                            ArgumentList = { "--after-install" }
+                        };
+                        Process.Start(startInfo);
+                        Application.Instance.Quit();
+                    }
+                });
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                Application.Instance.Invoke(() =>
+                {
+                    MessageBox.Show("Failed to install bedrockR.\n" + e, "Complete",
+                        MessageBoxButtons.OK, MessageBoxType.Error);
                     Application.Instance.Quit();
-                }
-            });
+                });
+            }
         });
         worker.Start();
         Installer.Center(this);
@@ -146,7 +162,7 @@ public class InstallingForm : Dialog
                └──  Installer Format: {bundleInfo.InstallerVersion} (current: {FileUtils.installerVer})
               """.Trim());
 
-        InstallCheck(bundleInfo);
+        if (!InstallCheck(bundleInfo)) return;
 
         var installFolder = Directory.CreateDirectory(@"C:\Program Files\bedrockR");
         var jdkDir = installFolder.CreateSubdirectory("jdk");
@@ -154,6 +170,7 @@ public class InstallingForm : Dialog
         var otherDir = installFolder.CreateSubdirectory("etc");
         var tempDir = installFolder.CreateSubdirectory("temp");
         var installInfo = File.Create($@"{installFolder.FullName}\.installinfo");
+        var exeLoc = $@"{installFolder.FullName}\bedrockR.exe";
         Step("Created install folders");
         var installInfoRec =
             new InstallInfo(DateTime.Now, InstallInfoStatus.InProgress, FileUtils.installerVer, bundleInfo);
@@ -162,11 +179,12 @@ public class InstallingForm : Dialog
 
         try
         {
-            FileUtils.CopyOut("bootstrap.bootstrap.exe", $@"{installFolder.FullName}\bedrockR.exe");
+            FileUtils.CopyOut("bootstrap.bootstrap.exe", exeLoc);
         }
         catch (NoResource e)
         {
-            MessageBox.Show("Couldn't find bootstrap.exe inside bundled resources. Did you publish it?");
+            Application.Instance.Invoke(() =>
+                MessageBox.Show("Couldn't find bootstrap.exe inside bundled resources. Did you publish it?"));
             Console.WriteLine(e);
             return;
         }
@@ -176,17 +194,46 @@ public class InstallingForm : Dialog
         Step("Extracted JDK.", "<");
 
         Step("Extracting bedrockR...");
-        
+
         var bedrockRJarOutput =
             new ZLibStream(FileUtils.GetFile("bundle.bedrockRZiped.dat"), CompressionMode.Decompress);
         bedrockRJarOutput.CopyTo(File.Create(@$"{jarDir.FullName}\bedrockR.jar"));
         Step("Extracted bedrockR.", "<");
 
         tempDir.Delete(true);
-        Step("Complete!", "<");
+
+        InstallShortcuts(exeLoc);
     }
 
-    protected void InstallCheck(JsonVersionInfo bundleInfo) 
+    protected void InstallShortcuts(string shortcutPath)
+    {
+        Application.Instance.Invoke(() =>
+        {
+            if (MessageBox.Show("Do you want to create a start menu shortcut?", MessageBoxButtons.YesNo,
+                    MessageBoxType.Question) == DialogResult.Yes)
+            {
+                var startMenuShortcut = new WindowsShortcut();
+                startMenuShortcut.Path = shortcutPath;
+                
+                var shortcutLoc = @$"{Environment.GetFolderPath(Environment.SpecialFolder.StartMenu)}\Programs\xFN10x\bedrockR\";
+                if (Directory.Exists(shortcutLoc)) Directory.Delete(shortcutLoc, true);
+                Directory.CreateDirectory(shortcutLoc);
+                Console.WriteLine($"Saving start menu shortcut at: {shortcutLoc}");
+                startMenuShortcut.Save(shortcutLoc + "bedrockR.lnk");
+            }
+
+            if (MessageBox.Show("Do you want to create a desktop shortcut?", MessageBoxButtons.YesNo,
+                    MessageBoxType.Question) == DialogResult.Yes)
+            {
+                var desktopShortcut = new WindowsShortcut();
+                desktopShortcut.Path = shortcutPath;
+                var shortcutLoc = @$"{Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)}\";
+                desktopShortcut.Save(shortcutLoc + "bedrockR.lnk");
+            }
+        });
+    }
+
+    protected bool InstallCheck(JsonVersionInfo bundleInfo)
     {
         Step("Checking for existing installation...");
         if (Directory.Exists(@"C:\Program Files\bedrockR"))
@@ -209,15 +256,17 @@ public class InstallingForm : Dialog
 
                 if (ii == null)
                     //installinfo isn't here
+                {
                     Application.Instance.Invoke(() =>
                     {
                         var result = MessageBox.Show(
                             "The installation folder already exists. Continue with install?",
                             "Install Directory already exists.", MessageBoxButtons.YesNo, MessageBoxType.Question);
-                        if (result == DialogResult.No) return;
+                        if (result == DialogResult.No) return false;
+                        return true;
                     });
-                else 
-                if (ii.Status == InstallInfoStatus.Done)
+                }
+                else if (ii.Status == InstallInfoStatus.Done)
                 {
                     //installinfo is here, and its marked as done
                     if (ii.BundleData.NumericVersion == bundleInfo.NumericVersion)
@@ -226,8 +275,9 @@ public class InstallingForm : Dialog
                             var result = MessageBox.Show(
                                 "A complete install of this version is already present. Replace it?",
                                 "Install present", MessageBoxButtons.YesNo, MessageBoxType.Question);
-                            if (result == DialogResult.No) return;
+                            if (result == DialogResult.No) return false;
                             Directory.Delete(@"C:\Program Files\bedrockR\", true);
+                            return true;
                         });
                     else if (ii.BundleData.NumericVersion > bundleInfo.NumericVersion)
                         Application.Instance.Invoke(() =>
@@ -236,8 +286,9 @@ public class InstallingForm : Dialog
                                 "A complete install of a newer version is already present. Replace it?",
                                 "Install present", MessageBoxButtons.YesNo, MessageBoxType.Question,
                                 MessageBoxDefaultButton.No);
-                            if (result == DialogResult.No) return;
+                            if (result == DialogResult.No) return false;
                             Directory.Delete(@"C:\Program Files\bedrockR\", true);
+                            return true;
                         });
                     else if (ii.BundleData.NumericVersion < bundleInfo.NumericVersion)
                         Application.Instance.Invoke(() =>
@@ -246,8 +297,9 @@ public class InstallingForm : Dialog
                                 "An older version is already installed. You should use the bedrockR Updater to update it. Install anyways?",
                                 "Install present", MessageBoxButtons.YesNo, MessageBoxType.Question,
                                 MessageBoxDefaultButton.No);
-                            if (result == DialogResult.No) return;
+                            if (result == DialogResult.No) return false;
                             Directory.Delete(@"C:\Program Files\bedrockR\", true);
+                            return true;
                         });
                 }
             }
@@ -259,9 +311,12 @@ public class InstallingForm : Dialog
                     var result = MessageBox.Show(
                         "The installation folder already exists, but doesn't seem to have any info. Continue with install?",
                         "Install Directory already exists.", MessageBoxButtons.YesNo, MessageBoxType.Question);
-                    if (result == DialogResult.No) return;
+                    if (result == DialogResult.No) return false;
+                    return true;
                 });
             }
         }
+
+        return true;
     }
 }
