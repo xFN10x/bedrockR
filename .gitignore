@@ -550,9 +550,8 @@ target
 .gradle
 README.html
 .exercism
-/bootstrap/obj
-/br-csharp/.vs/bedrockR-csharp.slnx
-/br-csharp/bootstrap/obj
-/br-csharp/.vs/ProjectEvaluation
-
+obj
+.vs
+br-csharp/installer/assets/bootstrap
+br-csharp/installer/assets/bundle
 *.snk

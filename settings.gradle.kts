@@ -5,3 +5,4 @@ plugins {
 rootProject.name = "bedrockR"
 
 include("core")
+include("br-csharp")
