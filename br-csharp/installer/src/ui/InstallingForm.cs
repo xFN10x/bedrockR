@@ -1,4 +1,5 @@
-﻿using System.IO.Compression;
+﻿using System.Diagnostics;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 using bedrockRInstall.exceptions;
@@ -6,7 +7,6 @@ using bedrockRInstall.util;
 using bedrockRInstall.util.records;
 using Eto.Drawing;
 using Eto.Forms;
-using GLib;
 using Application = Eto.Forms.Application;
 using Color = Eto.Drawing.Color;
 using DateTime = System.DateTime;
@@ -85,7 +85,20 @@ public class InstallingForm : Dialog
         var worker = new Thread(() =>
         {
             Install();
-            
+            Application.Instance.Invoke(() =>
+            {
+                var res = MessageBox.Show("Installation finished! Do you want to launch bedrockR?", "Complete", MessageBoxButtons.YesNo, MessageBoxType.Information);
+                if (res == DialogResult.Yes)
+                {
+                    var startInfo = new ProcessStartInfo
+                    {
+                        FileName = @"C:\Program Files\bedrockR\bedrockR.exe",
+                        ArgumentList = { "--after-install" }
+                    };
+                    Process.Start(startInfo);
+                    Application.Instance.Quit();
+                }
+            });
         });
         worker.Start();
         Installer.Center(this);
@@ -117,6 +130,11 @@ public class InstallingForm : Dialog
 
     public void Install()
     {
+        InstallFiles();
+    }
+
+    protected void InstallFiles() 
+    {
         Step("Extracting bundle info...", "<");
         var bundleInfo = FileUtils.GetBundledVersionInfo();
         Step($"""
@@ -128,6 +146,48 @@ public class InstallingForm : Dialog
                └──  Installer Format: {bundleInfo.InstallerVersion} (current: {FileUtils.installerVer})
               """.Trim());
 
+        InstallCheck(bundleInfo);
+
+        var installFolder = Directory.CreateDirectory(@"C:\Program Files\bedrockR");
+        var jdkDir = installFolder.CreateSubdirectory("jdk");
+        var jarDir = installFolder.CreateSubdirectory("bin");
+        var otherDir = installFolder.CreateSubdirectory("etc");
+        var tempDir = installFolder.CreateSubdirectory("temp");
+        var installInfo = File.Create($@"{installFolder.FullName}\.installinfo");
+        Step("Created install folders");
+        var installInfoRec =
+            new InstallInfo(DateTime.Now, InstallInfoStatus.InProgress, FileUtils.installerVer, bundleInfo);
+        installInfo.Write(Encoding.UTF8.GetBytes(FileUtils.Json(installInfoRec, JsonContext.Default.InstallInfo)));
+        Step("Created install info.", "<");
+
+        try
+        {
+            FileUtils.CopyOut("bootstrap.bootstrap.exe", $@"{installFolder.FullName}\bedrockR.exe");
+        }
+        catch (NoResource e)
+        {
+            MessageBox.Show("Couldn't find bootstrap.exe inside bundled resources. Did you publish it?");
+            Console.WriteLine(e);
+            return;
+        }
+
+        Step("Extracting JDK...");
+        ZipFile.ExtractToDirectoryAsync(FileUtils.GetFile("bundle.jdk.zip"), jdkDir.FullName);
+        Step("Extracted JDK.", "<");
+
+        Step("Extracting bedrockR...");
+        
+        var bedrockRJarOutput =
+            new ZLibStream(FileUtils.GetFile("bundle.bedrockRZiped.dat"), CompressionMode.Decompress);
+        bedrockRJarOutput.CopyTo(File.Create(@$"{jarDir.FullName}\bedrockR.jar"));
+        Step("Extracted bedrockR.", "<");
+
+        tempDir.Delete(true);
+        Step("Complete!", "<");
+    }
+
+    protected void InstallCheck(JsonVersionInfo bundleInfo) 
+    {
         Step("Checking for existing installation...");
         if (Directory.Exists(@"C:\Program Files\bedrockR"))
         {
@@ -203,42 +263,5 @@ public class InstallingForm : Dialog
                 });
             }
         }
-
-        var installFolder = Directory.CreateDirectory(@"C:\Program Files\bedrockR");
-        var jdkDir = installFolder.CreateSubdirectory("jdk");
-        var jarDir = installFolder.CreateSubdirectory("bin");
-        var otherDir = installFolder.CreateSubdirectory("etc");
-        var tempDir = installFolder.CreateSubdirectory("temp");
-        var installInfo = File.Create($@"{installFolder.FullName}\.installinfo");
-        Step("Created install folders");
-        var installInfoRec =
-            new InstallInfo(DateTime.Now, InstallInfoStatus.InProgress, FileUtils.installerVer, bundleInfo);
-        installInfo.Write(Encoding.UTF8.GetBytes(FileUtils.Json(installInfoRec, JsonContext.Default.InstallInfo)));
-        Step("Created install info.", "<");
-
-        try
-        {
-            FileUtils.CopyOut("bootstrap.bootstrap.exe", $@"{installFolder.FullName}\bedrockR.exe");
-        }
-        catch (NoResource e)
-        {
-            MessageBox.Show("Couldn't find bootstrap.exe inside bundled resources. Did you publish it?");
-            Console.WriteLine(e);
-            return;
-        }
-
-        Step("Extracting JDK...");
-        ZipFile.ExtractToDirectoryAsync(FileUtils.GetFile("bundle.jdk.zip"), jdkDir.FullName);
-        Step("Extracted JDK.", "<");
-
-        Step("Extracting bedrockR...");
-        
-        var bedrockRJarOutput =
-            new ZLibStream(FileUtils.GetFile("bundle.bedrockRZiped.dat"), CompressionMode.Decompress);
-        bedrockRJarOutput.CopyTo(File.Create(@$"{jarDir.FullName}\bedrockR.jar"));
-        Step("Extracted bedrockR.", "<");
-
-        tempDir.Delete(true);
-        Step("Complete!", "<");
     }
 }
