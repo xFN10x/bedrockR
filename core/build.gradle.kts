@@ -4,7 +4,9 @@ import org.codehaus.plexus.archiver.util.DefaultFileSet
 import org.codehaus.plexus.archiver.zip.ZipArchiver
 import java.nio.file.Files
 import java.nio.file.Paths
+import java.nio.file.StandardCopyOption
 import java.util.zip.DeflaterOutputStream
+import java.util.zip.ZipOutputStream
 import kotlin.io.path.pathString
 
 plugins {
@@ -94,15 +96,8 @@ tasks.register<Task>("createInstallerBundle") {
         jdkArchiver.addFileSet(DefaultFileSet.fileSet(File(jdkLoc)))
         jdkArchiver.createArchive()
 
-        val bedrockRJarOutput = DeflaterOutputStream(
-            FileUtils.newOutputStream(
-                File("${bundleExportPath.pathString}/bedrockRZiped.dat"),
-                false
-            )
-        )
-        val bedrockRInput =
-            Files.newInputStream(Paths.get("${layout.buildDirectory.get()}/builtJars/bedrockR-$strVersion.jar"))
-        bedrockRJarOutput.write(bedrockRInput.readAllBytes())
+        Files.copy(File("${layout.buildDirectory.get()}/builtJars/bedrockR-$strVersion.jar").toPath(), File("${bundleExportPath.pathString}/bedrockR.jar").toPath(),
+            StandardCopyOption.REPLACE_EXISTING)
     }
 }
 

@@ -135,7 +135,7 @@ public class InstallingForm : Dialog
         Application.Instance.Invoke(() =>
         {
             if (simplerText == "") simplerText = text;
-            else if (simplerText == "<") stepText.Text = simplerText;
+            else if (simplerText == "<") stepText.Text = text;
             else stepText.Text = simplerText;
             LogTextArea.Text += "\n>";
             LogTextArea.Text += text;
@@ -194,10 +194,7 @@ public class InstallingForm : Dialog
         Step("Extracted JDK.", "<");
 
         Step("Extracting bedrockR...");
-
-        var bedrockRJarOutput =
-            new ZLibStream(FileUtils.GetFile("bundle.bedrockRZiped.dat"), CompressionMode.Decompress);
-        bedrockRJarOutput.CopyTo(File.Create(@$"{jarDir.FullName}\bedrockR.jar"));
+        FileUtils.CopyOut("bundle.bedrockR.jar", @$"{jarDir.FullName}\bedrockR.jar");
         Step("Extracted bedrockR.", "<");
 
         tempDir.Delete(true);
