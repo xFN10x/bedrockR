@@ -35,7 +35,7 @@
 
     <ItemGroup>
         <Compile Include="src\**\*"/>
-        <EmbeddedResource Include="assets/**/*"></EmbeddedResource>
+        <EmbeddedResource Include="assets/**/*"/>
     </ItemGroup>
 
     <ItemGroup>

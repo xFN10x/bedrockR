@@ -7,6 +7,8 @@ using bedrockRInstall.util;
 using bedrockRInstall.util.records;
 using Eto.Drawing;
 using Eto.Forms;
+using GLib;
+using Microsoft.Win32;
 using WindowsShortcutFactory;
 using Application = Eto.Forms.Application;
 using Color = Eto.Drawing.Color;
@@ -19,6 +21,7 @@ using MessageBox = Eto.Forms.MessageBox;
 using MessageBoxButtons = Eto.Forms.MessageBoxButtons;
 using MessageBoxDefaultButton = Eto.Forms.MessageBoxDefaultButton;
 using Orientation = Eto.Forms.Orientation;
+using Process = System.Diagnostics.Process;
 using ProgressBar = Eto.Forms.ProgressBar;
 using Thread = System.Threading.Thread;
 
@@ -91,18 +94,20 @@ public class InstallingForm : Dialog
                 Step("Complete!", "<");
                 Application.Instance.Invoke(() =>
                 {
-                    var res = MessageBox.Show("Installation finished! Do you want to launch bedrockR?", "Complete",
+                    var res = MessageBox.Show(this, "Installation finished! Do you want to launch bedrockR?",
+                        "Complete",
                         MessageBoxButtons.YesNo);
                     if (res == DialogResult.Yes)
                     {
                         var startInfo = new ProcessStartInfo
                         {
                             FileName = @"C:\Program Files\bedrockR\bedrockR.exe",
-                            ArgumentList = { "--after-install" }
+                            ArgumentList = { "-after-install" }
                         };
                         Process.Start(startInfo);
-                        Application.Instance.Quit();
                     }
+
+                    Application.Instance.Quit();
                 });
             }
             catch (Exception e)
@@ -110,7 +115,7 @@ public class InstallingForm : Dialog
                 Console.WriteLine(e);
                 Application.Instance.Invoke(() =>
                 {
-                    MessageBox.Show("Failed to install bedrockR.\n" + e, "Complete",
+                    MessageBox.Show(this, "Failed to install bedrockR.\n" + e, "Complete",
                         MessageBoxButtons.OK, MessageBoxType.Error);
                     Application.Instance.Quit();
                 });
@@ -120,14 +125,14 @@ public class InstallingForm : Dialog
         Installer.Center(this);
     }
 
-    public static void Install(JsonVersionInfo verInfo)
+    public static void Install(Control owner, JsonVersionInfo verInfo)
     {
         if (verInfo.InstallerVersion > FileUtils.installerVer)
             MessageBox.Show(
                 $"Bundle data invalid. This version of the installer doesn't support the bundle data. (this installer is version {FileUtils.installerVer}, bundle is {verInfo.InstallerVersion}",
                 MessageBoxButtons.OK, MessageBoxType.Error, MessageBoxDefaultButton.OK);
 
-        new InstallingForm(verInfo, Directory.CreateTempSubdirectory("brinstall")).ShowModal();
+        new InstallingForm(verInfo, Directory.CreateTempSubdirectory("brinstall")).ShowModal(owner);
     }
 
     public void Step(string text, string simplerText = "")
@@ -149,7 +154,7 @@ public class InstallingForm : Dialog
         InstallFiles();
     }
 
-    protected void InstallFiles() 
+    protected void InstallFiles()
     {
         Step("Extracting bundle info...", "<");
         var bundleInfo = FileUtils.GetBundledVersionInfo();
@@ -184,7 +189,7 @@ public class InstallingForm : Dialog
         catch (NoResource e)
         {
             Application.Instance.Invoke(() =>
-                MessageBox.Show("Couldn't find bootstrap.exe inside bundled resources. Did you publish it?"));
+                MessageBox.Show(this, "Couldn't find bootstrap.exe inside bundled resources. Did you publish it?"));
             Console.WriteLine(e);
             return;
         }
@@ -199,33 +204,97 @@ public class InstallingForm : Dialog
 
         tempDir.Delete(true);
 
+        InstallRegistry(bundleInfo, installFolder);
         InstallShortcuts(exeLoc);
+    }
+
+    protected void InstallRegistry(JsonVersionInfo versionInfo, DirectoryInfo installedDir)
+    {
+        long estimatedSize = 0;
+        foreach (var file in installedDir.GetFiles("*", SearchOption.AllDirectories))
+        {
+            estimatedSize += file.Length / 1024;
+        }
+
+        Step("Adding registry entries...");
+        Step("└─ Adding uninstall entry...");
+        var uninstallFolderKey =
+            Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\", true);
+        uninstallFolderKey.CreateSubKey("bedrockR");
+        using var uninstallKey = uninstallFolderKey.OpenSubKey("bedrockR", true);
+        uninstallKey.SetValue("Comments", $"bedrockR {versionInfo.Version} ({versionInfo.SemVersion}) (New Installer)",
+            RegistryValueKind.String);
+        uninstallKey.SetValue("Contact", "xFN10x", RegistryValueKind.String);
+        uninstallKey.SetValue("DisplayName", "bedrockR", RegistryValueKind.String);
+        uninstallKey.SetValue("DisplayIcon", $@"{installedDir.FullName}\bedrockR.exe", RegistryValueKind.String);
+        uninstallKey.SetValue("DisplayVersion", $"{versionInfo.Version} ({versionInfo.SemVersion})",
+            RegistryValueKind.String);
+        uninstallKey.SetValue("EstimatedSize", estimatedSize, RegistryValueKind.DWord);
+        //TODO: make this a page on the new site
+        uninstallKey.SetValue("HelpLink", "");
+        var now = DateTime.Now;
+        uninstallKey.SetValue("InstallDate", $"{now.Year}{now.Month}{now.Day}", RegistryValueKind.String);
+        uninstallKey.SetValue("InstallLocation", $"{installedDir.FullName}", RegistryValueKind.String);
+        uninstallKey.SetValue("Language", 0x1009, RegistryValueKind.DWord);
+        uninstallKey.SetValue("NoModify", 1, RegistryValueKind.DWord);
+        uninstallKey.SetValue("Publisher", "xFN10x", RegistryValueKind.String);
+        uninstallKey.SetValue("UninstallString", $"{@"%ProgramFiles%\bedrockR\bedrockR.exe"} -uninstall",
+            RegistryValueKind.String);
+        uninstallKey.SetValue("URLInfoAbout", "https://github.com/xFN10x/bedrockR", RegistryValueKind.String);
+        uninstallKey.SetValue("URLUpdateInfo", $"https://github.com/xFN10x/bedrockR/releases/tag/{versionInfo.Version}",
+            RegistryValueKind.String);
+        var versionNumbers = versionInfo.SemVersion.Split(".");
+        byte major;
+        byte minor;
+        ushort patch;
+        byte.TryParse(versionNumbers[0], out major);
+        byte.TryParse(versionNumbers[1], out minor);
+        ushort.TryParse(versionNumbers[2], out patch);
+        uint trueNumVersion = 0x0000_0000; //0x00000000 | major | (minor >> 2) | (patch >> 4);
+        trueNumVersion |= major;
+        trueNumVersion <<= 16;
+        trueNumVersion |= minor;
+        trueNumVersion <<= 8;
+        trueNumVersion |= patch;
+        trueNumVersion <<= 8;
+
+        Step($"└── Resolved SemVer to ${trueNumVersion:x8}");
+        uninstallKey.SetValue("Version", trueNumVersion, RegistryValueKind.DWord);
+        uninstallKey.SetValue("VersionMajor", major, RegistryValueKind.DWord);
+        uninstallKey.SetValue("VersionMinor", minor, RegistryValueKind.DWord);
+        
+        Step("└─ Creating file associations...");
+        
     }
 
     protected void InstallShortcuts(string shortcutPath)
     {
+        Step("Creating shortcuts...", "<");
         Application.Instance.Invoke(() =>
         {
-            if (MessageBox.Show("Do you want to create a start menu shortcut?", MessageBoxButtons.YesNo,
+            if (MessageBox.Show(this, "Do you want to create a start menu shortcut?", MessageBoxButtons.YesNo,
                     MessageBoxType.Question) == DialogResult.Yes)
             {
                 var startMenuShortcut = new WindowsShortcut();
                 startMenuShortcut.Path = shortcutPath;
-                
-                var shortcutLoc = @$"{Environment.GetFolderPath(Environment.SpecialFolder.StartMenu)}\Programs\xFN10x\bedrockR\";
+
+                var shortcutLoc =
+                    @$"{Environment.GetFolderPath(Environment.SpecialFolder.StartMenu)}\Programs\xFN10x\bedrockR\";
                 if (Directory.Exists(shortcutLoc)) Directory.Delete(shortcutLoc, true);
                 Directory.CreateDirectory(shortcutLoc);
                 Console.WriteLine($"Saving start menu shortcut at: {shortcutLoc}");
                 startMenuShortcut.Save(shortcutLoc + "bedrockR.lnk");
+                Step("Created start menu shortcut.");
             }
 
-            if (MessageBox.Show("Do you want to create a desktop shortcut?", MessageBoxButtons.YesNo,
+            if (MessageBox.Show(this, "Do you want to create a desktop shortcut?", MessageBoxButtons.YesNo,
                     MessageBoxType.Question) == DialogResult.Yes)
             {
                 var desktopShortcut = new WindowsShortcut();
                 desktopShortcut.Path = shortcutPath;
                 var shortcutLoc = @$"{Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)}\";
                 desktopShortcut.Save(shortcutLoc + "bedrockR.lnk");
+                Step("Created desktop shortcut.");
             }
         });
     }

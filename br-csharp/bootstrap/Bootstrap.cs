@@ -1,6 +1,73 @@
 ﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using Meziantou.Framework.Win32;
+
+//region
+uint MB_OK                = 0x00000000;
+uint MB_OKCANCEL          = 0x00000001;
+uint MB_ABORTRETRYIGNORE  = 0x00000002;
+uint MB_YESNOCANCEL       = 0x00000003;
+uint MB_YESNO             = 0x00000004;
+uint MB_RETRYCANCEL       = 0x00000005;
+uint MB_CANCELTRYCONTINUE = 0x00000006;
+uint MB_HELP              = 0x00004000;
+
+uint MB_ICONHAND          = 0x00000010;
+uint MB_ICONSTOP          = 0x00000010;
+uint MB_ICONERROR         = 0x00000010;
+uint MB_ICONQUESTION      = 0x00000020;
+uint MB_ICONEXCLAMATION   = 0x00000030;
+uint MB_ICONWARNING       = 0x00000030;
+uint MB_ICONASTERISK      = 0x00000040;
+uint MB_ICONINFORMATION   = 0x00000040;
+uint MB_USERICON          = 0x00000080;
+
+uint MB_DEFBUTTON1        = 0x00000000;
+uint MB_DEFBUTTON2        = 0x00000100;
+uint MB_DEFBUTTON3        = 0x00000200;
+uint MB_DEFBUTTON4        = 0x00000300;
+
+uint MB_APPLMODAL         = 0x00000000;
+uint MB_SYSTEMMODAL       = 0x00001000;
+uint MB_TASKMODAL         = 0x00002000;
+
+uint MB_NOFOCUS           = 0x00008000;
+uint MB_SETFOREGROUND     = 0x00010000;
+uint MB_DEFAULT_DESKTOP_ONLY = 0x00020000;
+uint MB_TOPMOST           = 0x00040000;
+uint MB_RIGHT             = 0x00080000;
+uint MB_RTLREADING        = 0x00100000;
+uint MB_SERVICE_NOTIFICATION      = 0x00200000;
+uint MB_SERVICE_NOTIFICATION_NT3X = 0x00040000;
+
+uint MB_TYPEMASK          = 0x0000000F;
+uint MB_ICONMASK          = 0x000000F0;
+uint MB_DEFMASK           = 0x00000F00;
+uint MB_MODEMASK          = 0x00003000;
+uint MB_MISCMASK          = 0x0000C000;
+
+int IDOK                  = 1;
+int IDCANCEL              = 2;
+int IDABORT               = 3;
+int IDRETRY               = 4;
+int IDIGNORE              = 5;
+int IDYES                 = 6;
+int IDNO                  = 7;
+int IDCLOSE               = 8;
+int IDHELP                = 9;
+int IDTRYAGAIN            = 10;
+int IDCONTINUE            = 11;
+int IDTIMEOUT             = 32000;
+//endregion
+
+[DllImport("user32.dll", EntryPoint = "MessageBoxA")]
+static extern int MessageBoxA(
+    IntPtr    hWnd,
+string lpText,
+string lpCaption,
+uint    uType
+    );
 
 using var mainJob = new JobObject();
 mainJob.SetLimits(new JobObjectLimits
@@ -19,8 +86,19 @@ javaJob.SetLimits(new JobObjectLimits
 using var currentProcess = Process.GetCurrentProcess();
 mainJob.AssignProcess(currentProcess);
 Console.WriteLine("bedrockR Bootstrap is ready.");
-if (args.Contains("-test")) MessageBox.Show("The bedrockR bootstrap is working!");
+if (args.Contains("-test")) MessageBoxA(IntPtr.Zero, "The bedrockR bootstrap is working!", "", MB_OK | MB_ICONEXCLAMATION);
 if (args.Contains("-detached")) Directory.SetCurrentDirectory(@"C:\Program Files\bedrockR");
+if (!File.Exists("bin/bedrockR.jar"))
+{
+    MessageBoxA(IntPtr.Zero,"bedrockR Jar not found. The installation may be broken. Make sure to sure -detached when debugging.", $"Error", MB_OK | MB_ICONERROR);
+    return -1;
+}
+
+if (!File.Exists("jdk/bin/java.exe"))
+{
+    MessageBoxA(IntPtr.Zero,"JDK not found. Please reinstall bedrockR.", $"Error", MB_OK | MB_ICONERROR);
+    return -1;
+}
 
 var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe", "-jar bin/bedrockR.jar")
 {
@@ -43,8 +121,8 @@ while (!process.HasExited)
 Console.WriteLine($"\nJava VM exited with code {process.ExitCode}");
 if (process.ExitCode != 0)
 {
-    var respo = MessageBox.Show("bedrockR exited with a non-zero exit code. You should report this issue on Github https://github.com/xFN10x/bedrockR/issues.\n\nDo you want to open the logs to see a more detailed error?", $"bedrockR exited with non-zero code {process.ExitCode}", MessageBoxButtons.YesNo, MessageBoxIcon.Error, MessageBoxDefaultButton.Button1, MessageBoxOptions.DefaultDesktopOnly);
-    if (respo == DialogResult.Yes)
+    var respo = MessageBoxA(IntPtr.Zero,"bedrockR exited with a non-zero exit code. You should report this issue on Github https://github.com/xFN10x/bedrockR/issues.\n\nDo you want to open the logs to see a more detailed error?", $"bedrockR exited with non-zero code {process.ExitCode}", MB_YESNO | MB_ICONERROR);
+    if (respo == 1)
     {
         //get latest log
         var logsDir = @"%USERPROFILE%\.bedrockR\logs";

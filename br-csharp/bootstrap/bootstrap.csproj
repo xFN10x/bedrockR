@@ -3,14 +3,11 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0-windows</TargetFramework>
-        <_SuppressWinFormsTrimError>true</_SuppressWinFormsTrimError>
-        <UseWindowsForms>true</UseWindowsForms>
 
         <PublishSingleFile>true</PublishSingleFile>
         <SelfContained>true</SelfContained>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
         <PublishAot>true</PublishAot>
-        <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
 
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
@@ -25,6 +22,7 @@
         <Product>BR Bootstrap</Product>
         <AssemblyOriginatorKeyFile>key.snk</AssemblyOriginatorKeyFile>
 
+        <StackTraceSupport>false</StackTraceSupport>
         <OptimizationPreference>Size</OptimizationPreference>
         <UseSystemResourceKeys>true</UseSystemResourceKeys>
         <EventSourceSupport>false</EventSourceSupport>
@@ -45,11 +43,10 @@
 
     <ItemGroup>
         <Compile Include="Bootstrap.cs"/>
-        <EmbeddedResource Include="icon.ico"/>
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="Meziantou.Framework.Win32.Jobs" Version="4.0.12" />
+        <PackageReference Include="Meziantou.Framework.Win32.Jobs" Version="4.0.12"/>
     </ItemGroup>
 
 </Project>

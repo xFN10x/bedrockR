@@ -1,0 +1,12 @@
+﻿[
+  {
+    "extension": "bp1",
+    "mime-type": "application/bedrockr-project",
+    "description": "bedrockR Project"
+  },
+  {
+    "extension": "wpf",
+    "mime-type": "application/bedrockr-workspace",
+    "description": "bedrockR Workspace"
+  }
+]

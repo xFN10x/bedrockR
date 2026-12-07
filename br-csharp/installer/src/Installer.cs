@@ -65,7 +65,7 @@ public class Installer : Form
         }
 
         var installBundledButton =
-            new Button((sender, args) => InstallingForm.Install(FileUtils.GetBundledVersionInfo()))
+            new Button((sender, args) => InstallingForm.Install(this, FileUtils.GetBundledVersionInfo()))
                 { Style = "bedrockR" };
         installBundledButton.Text = "Install " + bundledInfo.Version;
 
