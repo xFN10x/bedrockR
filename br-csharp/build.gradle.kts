@@ -4,7 +4,7 @@ tasks.register("assembleInstaller") {
     doLast {
         val buildBootstrap = ProcessBuilder("dotnet","build","bootstrap").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
         val pubBootstrap = ProcessBuilder("dotnet","publish","bootstrap", "-o","installer\\assets\\bootstrap\\").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
-        val addIconsToBoostrap = ProcessBuilder("InsertIcons.exe","installer/assets/icons/wpf_fs.ico;installer/assets/icons/bp_fs.ico").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
+        val addIconsToBoostrap = ProcessBuilder(rootDir.resolve("br-csharp").resolve("InsertIcons.exe").absolutePath,"installer/assets/bootstrap/bootstrap.exe","bootstrap/icons/").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
         val buildInstaller = ProcessBuilder("dotnet","build","installer").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
 
 
@@ -13,13 +13,18 @@ tasks.register("assembleInstaller") {
         bb.waitFor(15, TimeUnit.SECONDS)
         if (bb.exitValue() != 0) throw GradleException("Failed to build bootstrap.")
         println("Built bootstrap...")
+
         val pb = pubBootstrap.start()
         pb.inputStream.transferTo(System.out)
         pb.waitFor(15, TimeUnit.SECONDS)
         if (pb.exitValue() != 0) throw GradleException("Failed to publish bootstrap.")
         println("Published bootstrap...")
 
-
+        val aditb = addIconsToBoostrap.start()
+        aditb.inputStream.transferTo(System.out)
+        aditb.waitFor(15, TimeUnit.SECONDS)
+        if (aditb.exitValue() != 0) throw GradleException("Failed to add icons")
+        println("Added icons to boostrap...")
 
         val bi = buildInstaller.start()
         bi.inputStream.transferTo(System.out)

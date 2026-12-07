@@ -17,7 +17,7 @@
         <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
         <SignAssembly>true</SignAssembly>
         <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
-        <ApplicationIcon>icon.ico</ApplicationIcon>
+        <ApplicationIcon>icons\exe_fs.ico</ApplicationIcon>
         <Company>xFN10x</Company>
         <Product>BR Bootstrap</Product>
         <AssemblyOriginatorKeyFile>key.snk</AssemblyOriginatorKeyFile>

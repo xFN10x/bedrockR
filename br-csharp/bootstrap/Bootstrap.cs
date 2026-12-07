@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text;
 using Meziantou.Framework.Win32;
@@ -76,27 +77,20 @@ mainJob.SetLimits(new JobObjectLimits
             JobObjectLimitFlags.KillOnJobClose,
 });
 
-using var javaJob = new JobObject();
-javaJob.SetLimits(new JobObjectLimits
-{
-    Flags = JobObjectLimitFlags.DieOnUnhandledException |
-            JobObjectLimitFlags.KillOnJobClose,
-});
-
 using var currentProcess = Process.GetCurrentProcess();
 mainJob.AssignProcess(currentProcess);
 Console.WriteLine("bedrockR Bootstrap is ready.");
-if (args.Contains("-test")) MessageBoxA(IntPtr.Zero, "The bedrockR bootstrap is working!", "", MB_OK | MB_ICONEXCLAMATION);
+if (args.Contains("-test")) MessageBoxA(IntPtr.Zero, "The bedrockR bootstrap is working!", "", MB_OK | MB_ICONEXCLAMATION | MB_SYSTEMMODAL);
 if (args.Contains("-detached")) Directory.SetCurrentDirectory(@"C:\Program Files\bedrockR");
 if (!File.Exists("bin/bedrockR.jar"))
 {
-    MessageBoxA(IntPtr.Zero,"bedrockR Jar not found. The installation may be broken. Make sure to sure -detached when debugging.", $"Error", MB_OK | MB_ICONERROR);
+    MessageBoxA(IntPtr.Zero,"bedrockR Jar not found. The installation may be broken. Make sure to sure -detached when debugging.", $"Error", MB_OK | MB_ICONERROR | MB_SYSTEMMODAL);
     return -1;
 }
 
 if (!File.Exists("jdk/bin/java.exe"))
 {
-    MessageBoxA(IntPtr.Zero,"JDK not found. Please reinstall bedrockR.", $"Error", MB_OK | MB_ICONERROR);
+    MessageBoxA(IntPtr.Zero,"JDK not found. Please reinstall bedrockR.", $"Error", MB_OK | MB_ICONERROR | MB_SYSTEMMODAL);
     return -1;
 }
 
@@ -121,8 +115,8 @@ while (!process.HasExited)
 Console.WriteLine($"\nJava VM exited with code {process.ExitCode}");
 if (process.ExitCode != 0)
 {
-    var respo = MessageBoxA(IntPtr.Zero,"bedrockR exited with a non-zero exit code. You should report this issue on Github https://github.com/xFN10x/bedrockR/issues.\n\nDo you want to open the logs to see a more detailed error?", $"bedrockR exited with non-zero code {process.ExitCode}", MB_YESNO | MB_ICONERROR);
-    if (respo == 1)
+    var respo = MessageBoxA(IntPtr.Zero,"bedrockR exited with a non-zero exit code. You should report this issue on Github https://github.com/xFN10x/bedrockR/issues.\n\nDo you want to open the logs to see a more detailed error?", $"bedrockR exited with non-zero code {process.ExitCode}", MB_YESNO | MB_ICONERROR | MB_SYSTEMMODAL);
+    if (respo == IDYES)
     {
         //get latest log
         var logsDir = @"%USERPROFILE%\.bedrockR\logs";

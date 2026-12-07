@@ -235,7 +235,7 @@ public class InstallingForm : Dialog
         var now = DateTime.Now;
         uninstallKey.SetValue("InstallDate", $"{now.Year}{now.Month}{now.Day}", RegistryValueKind.String);
         uninstallKey.SetValue("InstallLocation", $"{installedDir.FullName}", RegistryValueKind.String);
-        uninstallKey.SetValue("Language", 0x1009, RegistryValueKind.DWord);
+        uninstallKey.SetValue("Language", 0x1009 /*en-ca*/, RegistryValueKind.DWord);
         uninstallKey.SetValue("NoModify", 1, RegistryValueKind.DWord);
         uninstallKey.SetValue("Publisher", "xFN10x", RegistryValueKind.String);
         uninstallKey.SetValue("UninstallString", $"{@"%ProgramFiles%\bedrockR\bedrockR.exe"} -uninstall",
