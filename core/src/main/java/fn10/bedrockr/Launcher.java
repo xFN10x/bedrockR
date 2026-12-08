@@ -50,6 +50,7 @@ public class Launcher {
     public static void main(String[] args) {
         SettingsFile settings = SettingsFile
                 .load();
+        boolean showLaunchWindow = true;
 
         if (settings.hardwareAccel) System.setProperty("sun.java2d.opengl", "true");
         RFileOperations.LOG.info("Initializing bedrockR...");
@@ -236,31 +237,30 @@ public class Launcher {
             // endregion
         }
         // endregion
-        
-        loading.ProgressText.setText("Checking if opening workspace...");
-        if (args.length >= 1) {
-            File file;
-            if ((file = Paths.get(args[0]).toFile()).exists()) {
-                if (file.getPath().endsWith(RFileOperations.WPFFILENAME)) {
-                    try {
-                        RWorkspace.openWorkspace(loading, ElementSource.getSourceFromJSON(RFileOperations.readStr(file.toPath()), SourceWorkspaceFile.class, WorkspaceFile.class));
-                        return;
-                    } catch (IOException e) {
-                        RFileOperations.LOG.log(java.util.logging.Level.SEVERE, "Exception thrown", e);
-                        JOptionPane.showMessageDialog(loading, "Couldn't open up that WPF file!");
-                    }
+
+        loading.ProgressText.setText("Checking arguments...");
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+            if (arg.startsWith(">")) {
+                switch (arg) {
+                    case ">wpf":
+                        File file;
+                        if ((file = Paths.get(args[i + 1]).toFile()).exists()) {
+                            if (file.getPath().endsWith(RFileOperations.WPFFILENAME)) {
+                                try {
+                                    RWorkspace.openWorkspace(loading, ElementSource.getSourceFromJSON(RFileOperations.readStr(file.toPath()), SourceWorkspaceFile.class, WorkspaceFile.class));
+                                    showLaunchWindow = false;
+                                } catch (IOException e) {
+                                    RFileOperations.LOG.log(java.util.logging.Level.SEVERE, "Exception thrown", e);
+                                    JOptionPane.showMessageDialog(loading, "Couldn't open up that WPF file!");
+                                }
+                            }
+                        }
+                        break;
                 }
             }
         }
 
-        // open app, don't do anything after this because if you are opening a workspace file directly, it wont get called
-        loading.ProgressText.setText("Launching...");
-        RLaunchPage launch = new RLaunchPage(LAUNCH_WINDOW_SIZE);
-        SwingUtilities.invokeLater(() -> {
-            launch.setVisible(true);
-            loading.setVisible(false);
-            launch.requestFocus(Cause.ACTIVATION);
-        });
 
         if (settings.shareElementAndWorkspaceData == null) {
             int input = JOptionPane.showOptionDialog(loading,
@@ -281,10 +281,18 @@ public class Launcher {
             settings.shareExtraData = input == 0;
         }
         settings.save();
+// open app, don't do anything after this because if you are opening a workspace file directly, it wont get called
+        loading.ProgressText.setText("Launching...");
+        if (showLaunchWindow) {
+            RLaunchPage launch = new RLaunchPage(LAUNCH_WINDOW_SIZE);
+            SwingUtilities.invokeLater(() -> {
+                launch.setVisible(true);
+                loading.setVisible(false);
+                launch.requestFocus(Cause.ACTIVATION);
+            });
+            if (RFileOperations.isPrereleaseVersion())
+                JOptionPane.showMessageDialog(launch, "<html>This version of bedrockR is a <b>pre-release</b> version, so expect issues. <br/><br/> And if you can, please report bugs on Github. <i>(a3.0PRE REV2)</i></html>", "Pre-release version warning", JOptionPane.WARNING_MESSAGE);
 
-        if (RFileOperations.isPrereleaseVersion())
-            JOptionPane.showMessageDialog(launch, "<html>This version of bedrockR is a <b>pre-release</b> version, so expect issues. <br/><br/> And if you can, please report bugs on Github. <i>(a3.0PRE REV2)</i></html>", "Pre-release version warning", JOptionPane.WARNING_MESSAGE);
+        }
     }
-
-
 }

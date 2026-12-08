@@ -89,16 +89,15 @@ if (args.Contains("-test"))
     MessageBoxA(IntPtr.Zero, "The bedrockR bootstrap is working!", "", MB_OK | MB_ICONEXCLAMATION | MB_SYSTEMMODAL);
 if (args.Contains("-detached")) Directory.SetCurrentDirectory(defaultPath);
 
-var progArgs = new string[] {}; 
+var progArgs = new List<string>();
+bool passTheRestToJava = false;
 foreach (var arg in args)
 {
-    if (arg.StartsWith(">"))
+    int i = args.IndexOf(arg);
+    if (arg.StartsWith(">") || passTheRestToJava)
     {
-        switch (arg)
-        {
-            case ">wpf":
-                break;
-        }
+        passTheRestToJava = true;
+        progArgs.Add(arg);
     }
 }
 
@@ -131,6 +130,11 @@ var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe", "-jar bin/bedrock
     RedirectStandardOutput = true,
     UseShellExecute = false
 };
+
+foreach (var progArg in progArgs)
+{
+    javaStartInfo.ArgumentList.Add(progArg);
+}
 
 #region Manage JVM
 Console.WriteLine("Launching JVM...");
