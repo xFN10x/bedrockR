@@ -1,12 +1,19 @@
 ﻿[
   {
     "extension": "bp1",
-    "mime-type": "application/bedrockr-project",
-    "description": "bedrockR Project"
+    "mime-type": "application/x-proj-bedrockR",
+    "description": "bedrockR Project",
+    "openText": "Open Project in bedrockR",
+    "option": ">proj",
+    "icon": 1
   },
   {
     "extension": "wpf",
-    "mime-type": "application/bedrockr-workspace",
-    "description": "bedrockR Workspace"
+    "mime-type": "application/x-wpf-bedrockr",
+    "real-type": "text/json",
+    "description": "bedrockR Workspace",
+    "openText": "Open Workspace in bedrockR",
+    "option": ">wpf",
+    "icon": 3
   }
 ]

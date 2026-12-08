@@ -12,14 +12,14 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <InvariantGlobalization>true</InvariantGlobalization>
-        <AssemblyTitle>brbootstrap</AssemblyTitle>
+        <AssemblyTitle>bedrockR</AssemblyTitle>
 
         <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
         <SignAssembly>true</SignAssembly>
         <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
         <ApplicationIcon>icons\exe_fs.ico</ApplicationIcon>
         <Company>xFN10x</Company>
-        <Product>BR Bootstrap</Product>
+        <Product>bedrockR</Product>
         <AssemblyOriginatorKeyFile>key.snk</AssemblyOriginatorKeyFile>
 
         <StackTraceSupport>false</StackTraceSupport>

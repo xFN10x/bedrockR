@@ -2,6 +2,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using bedrockRInstall.exceptions;
 using bedrockRInstall.util;
 using bedrockRInstall.util.records;
@@ -262,9 +263,40 @@ public class InstallingForm : Dialog
         uninstallKey.SetValue("Version", trueNumVersion, RegistryValueKind.DWord);
         uninstallKey.SetValue("VersionMajor", major, RegistryValueKind.DWord);
         uninstallKey.SetValue("VersionMinor", minor, RegistryValueKind.DWord);
-        
+
         Step("└─ Creating file associations...");
-        
+        var fileAssoJson = JsonNode.Parse(FileUtils.GetFile("fileAsso.json"));
+        foreach (var node in fileAssoJson.AsArray())
+        {
+            if (node == null) continue;
+            var exeDir = $@"{installedDir.FullName}\bedrockR.exe";
+            
+            var obj = node.AsObject();
+            obj.TryGetPropertyValue("extension", out var extension);
+            obj.TryGetPropertyValue("description", out var description);
+            obj.TryGetPropertyValue("openText", out var openText);
+            obj.TryGetPropertyValue("option", out var option);
+            obj.TryGetPropertyValue("mime-type", out var mimeType);
+            obj.TryGetPropertyValue("real-type", out var realType);
+            obj.TryGetPropertyValue("icon", out var icon);
+            var classKeyName = $"bedrockR.{extension.GetValue<string>()}";
+            var classKey = Registry.ClassesRoot.CreateSubKey(classKeyName);
+            classKey.SetValue(null, description.GetValue<string>(), RegistryValueKind.String);
+            classKey.CreateSubKey("DefaultIcon").SetValue(null, $"\"{exeDir}\",{icon.GetValue<int>()}");
+            var openKey = classKey.CreateSubKey("Shell")
+                .CreateSubKey("Open");
+            openKey.SetValue(null, openText, RegistryValueKind.String);
+            openKey.CreateSubKey("Command")
+                .SetValue(null, $"\"{exeDir}\" {option} \"%1\"");
+            Step($"└── Created class key ({description}) registry entries 1/2...");
+
+            var extensionKey = Registry.ClassesRoot.CreateSubKey($".{extension.GetValue<string>()}");
+            extensionKey.SetValue(null, classKeyName);
+            extensionKey.SetValue("Content Type", mimeType.GetValue<string>());
+            if (realType != null)
+                extensionKey.SetValue("PerceivedType", realType.GetValue<string>());
+            Step($"└── Created file extension ({description}) registry entries 2/2...");
+        }
     }
 
     protected void InstallShortcuts(string shortcutPath)
