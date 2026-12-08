@@ -83,9 +83,28 @@ var defaultPath = @"C:\Program Files\bedrockR";
 Directory.SetCurrentDirectory(Path.GetDirectoryName(Environment.ProcessPath) ?? defaultPath);
 Console.WriteLine("bedrockR Bootstrap is ready.");
 
+#region Argument Handling
+
 if (args.Contains("-test"))
     MessageBoxA(IntPtr.Zero, "The bedrockR bootstrap is working!", "", MB_OK | MB_ICONEXCLAMATION | MB_SYSTEMMODAL);
 if (args.Contains("-detached")) Directory.SetCurrentDirectory(defaultPath);
+
+var progArgs = new string[] {}; 
+foreach (var arg in args)
+{
+    if (arg.StartsWith(">"))
+    {
+        switch (arg)
+        {
+            case ">wpf":
+                break;
+        }
+    }
+}
+
+#endregion
+
+#region Check for Files
 
 if (!File.Exists("bin/bedrockR.jar"))
 {
@@ -102,6 +121,8 @@ if (!File.Exists("jdk/bin/java.exe"))
     return -1;
 }
 
+#endregion
+
 var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe", "-jar bin/bedrockR.jar")
 {
     WorkingDirectory = Directory.GetCurrentDirectory(),
@@ -110,6 +131,8 @@ var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe", "-jar bin/bedrock
     RedirectStandardOutput = true,
     UseShellExecute = false
 };
+
+#region Manage JVM
 Console.WriteLine("Launching JVM...");
 var process = Process.Start(javaStartInfo);
 if (process == null) return -1;
@@ -140,5 +163,5 @@ if (process.ExitCode != 0)
         Process.Start(new ProcessStartInfo(@"notepad.exe", logs.Values.Last()));
     }
 }
-
+#endregion
 return process.ExitCode;
