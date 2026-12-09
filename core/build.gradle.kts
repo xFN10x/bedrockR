@@ -36,12 +36,12 @@ buildscript {
     }
 
     dependencies {
-        classpath("org.codehaus.plexus:plexus-archiver:4.14.0")
+        classpath("org.codehaus.plexus:plexus-archiver:4.16.1")
     }
 }
 
 dependencies {
-    implementation("org.codehaus.plexus:plexus-archiver:4.14.0")
+    implementation("org.codehaus.plexus:plexus-archiver:4.16.1")
     implementation("com.google.guava:guava:33.8.0-jre")
 
     api("com.google.code.gson:gson:2.15.0")
