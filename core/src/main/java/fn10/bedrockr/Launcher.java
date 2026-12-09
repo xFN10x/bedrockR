@@ -199,7 +199,7 @@ public class Launcher {
                                 }
                             }
                         } else {
-                            //TODO: do something when the file is wrong
+                            JOptionPane.showMessageDialog(loading, "Unable to open Workspace File " + file.getPath() +".", "Error", JOptionPane.ERROR_MESSAGE);
                         }
                         break;
                 }

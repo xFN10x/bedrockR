@@ -25,8 +25,8 @@ repositories {
     maven { url = uri("https://jitpack.io") }
 }
 
-val strVersion = "a3.0PRE2"
-val winVer = "0.9.3"
+val strVersion = "a3.0PRE3"
+val winVer = "0.9.4"
 val numVer = 10
 var installerVer = 0
 

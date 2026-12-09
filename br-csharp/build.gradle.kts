@@ -33,3 +33,10 @@ tasks.register("assembleInstaller") {
         println("Built installer...")
     }
 }
+tasks.register("packageInstaller") {
+    dependsOn(":br-csharp:assembleInstaller")
+    doLast {
+        val publishCmd = ProcessBuilder("dotnet","publish","installer", "-o","build\\").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
+        strV
+    }
+}
