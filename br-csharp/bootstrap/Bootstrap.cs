@@ -2,6 +2,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Meziantou.Framework.Win32;
+using Microsoft.Win32;
 
 //region
 uint MB_OK = 0x00000000;
@@ -83,11 +84,84 @@ var defaultPath = @"C:\Program Files\bedrockR";
 Directory.SetCurrentDirectory(Path.GetDirectoryName(Environment.ProcessPath) ?? defaultPath);
 Console.WriteLine("bedrockR Bootstrap is ready.");
 
+void Uninstall()
+{
+    var uninstall = true;
+    if (!args.Contains("-uninstallskip"))
+    {
+        var respo = MessageBoxA(IntPtr.Zero,
+            "Are you sure you want to uninstall bedrockR?",
+            "Uninstall bedrockR?", MB_YESNO | MB_ICONQUESTION | MB_SYSTEMMODAL);
+        uninstall = respo == IDYES;
+    }
+
+    if (uninstall)
+    {
+        //check if admin
+        if (!UACHelper.UACHelper.IsElevated)
+        {
+            Console.WriteLine("Relaunching as admin...");
+
+            var proccessifno = new ProcessStartInfo
+            {
+                FileName = Environment
+                    .ProcessPath, // Use Assembly.GetExecutingAssembly().Location for older .NET Framework
+                UseShellExecute = true,
+            };
+            proccessifno.ArgumentList.Add("-uninstallskip");
+            foreach (var arg in args)
+            {
+                proccessifno.ArgumentList.Add(arg);
+            }
+
+            UACHelper.UACHelper.StartElevated(proccessifno);
+            return;
+        }
+
+        //remove files
+        if (Directory.GetCurrentDirectory() != defaultPath)
+        {
+            var respo2 = MessageBoxA(IntPtr.Zero,
+                $"The installation path is not the default path. Are you sure you want this directory ({Directory.GetCurrentDirectory()}) to be deleted?",
+                "Confirm", MB_OKCANCEL | MB_ICONWARNING | MB_SYSTEMMODAL);
+            if (respo2 != MB_OK) return;
+        }
+
+        var deleteInstallFolderProInfo = new ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            ArgumentList = {"/c", "rmdir", "/s", "/q", Directory.GetCurrentDirectory() },
+            UseShellExecute = true
+        };
+        //Directory.Delete(Directory.GetCurrentDirectory(), true);
+        //remove shortcuts
+        var desktopSP = @$"{Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)}\bedrockR.lnk";
+        var startMenuSP =
+            @$"{Environment.GetFolderPath(Environment.SpecialFolder.StartMenu)}\Programs\xFN10x\bedrockR\";
+        if (File.Exists(desktopSP)) File.Delete(desktopSP);
+        if (Directory.Exists(startMenuSP)) Directory.Delete(startMenuSP, true);
+        //remove registry uninstall 
+        var uninstallEntry = /*local machine*/@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\bedrockR";
+        Registry.LocalMachine.DeleteSubKey(uninstallEntry, false);
+        //remove file associations
+
+        Process.Start(deleteInstallFolderProInfo);
+        MessageBoxA(IntPtr.Zero,
+            "bedrockR has been uninstalled.",
+            "aww", MB_OK | MB_ICONINFORMATION | MB_SYSTEMMODAL);
+    }
+}
+
 #region Argument Handling
 
 if (args.Contains("-test"))
     MessageBoxA(IntPtr.Zero, "The bedrockR bootstrap is working!", "", MB_OK | MB_ICONEXCLAMATION | MB_SYSTEMMODAL);
 if (args.Contains("-detached")) Directory.SetCurrentDirectory(defaultPath);
+if (args.Contains("-uninstall"))
+{
+    Uninstall();
+    return 0;
+}
 
 var progArgs = new List<string>();
 bool passTheRestToJava = false;
@@ -122,8 +196,7 @@ if (!File.Exists("jdk/bin/java.exe"))
 
 #endregion
 
-var progArgStr = $"-jar bin/bedrockR.jar {string.Join(" ",progArgs.ToArray())}";
-var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe",progArgStr)
+var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe", "-jar bin/bedrockR.jar")
 {
     WorkingDirectory = Directory.GetCurrentDirectory(),
     CreateNoWindow = true,
@@ -132,8 +205,14 @@ var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe",progArgStr)
     UseShellExecute = false
 };
 
+foreach (var progArg in progArgs)
+{
+    javaStartInfo.ArgumentList.Add(progArg);
+}
+
 #region Manage JVM
-Console.WriteLine($"Launching JVM with args: {progArgStr}");
+
+Console.WriteLine("Launching JVM...");
 var process = Process.Start(javaStartInfo);
 if (process == null) return -1;
 mainJob.AssignProcess(process);
@@ -163,5 +242,7 @@ if (process.ExitCode != 0)
         Process.Start(new ProcessStartInfo(@"notepad.exe", logs.Values.Last()));
     }
 }
+
 #endregion
+
 return process.ExitCode;

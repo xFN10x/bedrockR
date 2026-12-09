@@ -270,7 +270,7 @@ public class InstallingForm : Dialog
         {
             if (node == null) continue;
             var exeDir = $@"{installedDir.FullName}\bedrockR.exe";
-            
+
             var obj = node.AsObject();
             obj.TryGetPropertyValue("extension", out var extension);
             obj.TryGetPropertyValue("description", out var description);
