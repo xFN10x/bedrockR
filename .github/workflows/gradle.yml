@@ -37,66 +37,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Build project
-        run: ./gradlew build --info
+        run: ./gradlew :core:build --info
 
-      - name: Build Portable
-        if: contains(github.event.head_commit.message, 'BUILD:')
-        run: ./gradlew jpackagePORTABLE --info
-      #upload portables
-      - name: Upload Portable (linux, ARM)
-        if: matrix.os == 'ubuntu-24.04-arm'
-        uses: actions/upload-artifact@v7
-        with:
-          name: bedrockR-${{env.string_ver}}-linux-arm64-portable
-          path: build/builtDist
-
-      - name: Upload Portable (linux)
-        if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: bedrockR-${{env.string_ver}}-linux-amd64-portable
-          path: build/builtDist
-
-      - name: Upload Portable (windows)
-        if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: bedrockR-${{env.string_ver}}-windows-x64-portable
-          path: build/builtDist
-
-      - name: Build Normal
-        if: contains(github.event.head_commit.message, 'BUILD:')
-        run: ./gradlew jpackage --info
-      # upload normal
-      - name: Upload Normal (linux, ARM)
-        if: matrix.os == 'ubuntu-24.04-arm' && contains(github.event.head_commit.message, 'BUILD:')
-        uses: actions/upload-artifact@v7
-        with:
-          name: bedrockR-${{env.string_ver}}-linux-arm64.deb
-          path: build/builtDist/bedrockr_${{env.vector_ver}}_arm64.deb
-
-      - name: Upload Normal (linux)
-        if: matrix.os == 'ubuntu-latest' && contains(github.event.head_commit.message, 'BUILD:')
-        uses: actions/upload-artifact@v7
-        with:
-          name: bedrockR-${{env.string_ver}}-linux-amd64.deb
-          path: build/builtDist/bedrockr_${{env.vector_ver}}_amd64.deb
-
-      - name: Upload Normal (windows)
-        if: matrix.os == 'windows-latest' && contains(github.event.head_commit.message, 'BUILD:')
-        uses: actions/upload-artifact@v7
-        with:
-          name: bedrockR-${{env.string_ver}}-windows-x64.msi
-          path: build/builtDist/bedrockR-${{env.vector_ver}}.msi
-
-
-      - uses: actions/upload-artifact@v7
-        if: matrix.os == 'ubuntu-latest'
-        with:
-          if-no-files-found: error
-          name: bedrockR-${{env.string_ver}}.jar
-          path: build/builtJars/bedrockR-${{env.string_ver}}.jar
-  
+      # TODO: add back my custom building portable and installer.
   
   
   dependency-submission:
