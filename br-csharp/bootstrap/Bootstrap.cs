@@ -94,7 +94,7 @@ bool passTheRestToJava = false;
 foreach (var arg in args)
 {
     int i = args.IndexOf(arg);
-    if (arg.StartsWith(">") || passTheRestToJava)
+    if (arg.StartsWith("--") || passTheRestToJava)
     {
         passTheRestToJava = true;
         progArgs.Add(arg);
@@ -122,7 +122,8 @@ if (!File.Exists("jdk/bin/java.exe"))
 
 #endregion
 
-var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe", "-jar bin/bedrockR.jar")
+var progArgStr = $"-jar bin/bedrockR.jar {string.Join(" ",progArgs.ToArray())}";
+var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe",progArgStr)
 {
     WorkingDirectory = Directory.GetCurrentDirectory(),
     CreateNoWindow = true,
@@ -131,13 +132,8 @@ var javaStartInfo = new ProcessStartInfo(@"jdk\bin\javaw.exe", "-jar bin/bedrock
     UseShellExecute = false
 };
 
-foreach (var progArg in progArgs)
-{
-    javaStartInfo.ArgumentList.Add(progArg);
-}
-
 #region Manage JVM
-Console.WriteLine("Launching JVM...");
+Console.WriteLine($"Launching JVM with args: {progArgStr}");
 var process = Process.Start(javaStartInfo);
 if (process == null) return -1;
 mainJob.AssignProcess(process);

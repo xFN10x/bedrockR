@@ -4,7 +4,7 @@
     "mime-type": "application/x-proj-bedrockR",
     "description": "bedrockR Project",
     "openText": "Open Project in bedrockR",
-    "option": ">proj",
+    "option": "--proj",
     "icon": 1
   },
   {
@@ -13,7 +13,7 @@
     "real-type": "text/json",
     "description": "bedrockR Workspace",
     "openText": "Open Workspace in bedrockR",
-    "option": ">wpf",
+    "option": "--wpf",
     "icon": 3
   }
 ]

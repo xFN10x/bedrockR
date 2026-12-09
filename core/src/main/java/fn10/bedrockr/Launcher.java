@@ -134,64 +134,7 @@ public class Launcher {
                     e);
         }
 
-        
-
-        /*loading.ProgressText.setText("Setting up Blockly...");
-        try {
-            CountDownLatch latch = new CountDownLatch(1);
-            Platform.setImplicitExit(false);
-            Platform.startup(() -> {
-                try {
-                    WebEngine webEngine = new WebEngine();
-                    BLOCKLY_MINI_WEBENGINE = webEngine;
-                    webEngine.getLoadWorker().stateProperty().addListener(
-                            new ChangeListener<Worker.State>() {
-                                {
-                                    LOG.info("CHANGE LISTIENER STARTED");
-                                }
-
-                                @Override
-                                public void changed(
-                                        ObservableValue<? extends javafx.concurrent.Worker.State> observable,
-                                        javafx.concurrent.Worker.State oldValue,
-                                        javafx.concurrent.Worker.State newValue) {
-                                    if (newValue == Worker.State.SUCCEEDED) {
-                                        // when its loaded, add a referance to java
-                                        webEngine
-                                                .executeScript(
-                                                        RFileOperations.readResourceAsString("/blockly/blockly.js"));
-                                        latch.countDown();
-                                    } else if (newValue == Worker.State.FAILED) {
-                                        Exception ex = new Exception("Blockly pane failed to load.");
-
-                                        fn10.bedrockr.Launcher.LOG.log(java.util.logging.Level.SEVERE,
-                                                "Exception thrown", ex);
-                                        ErrorShower.showError(loading, "Blockly Pane failed to load.", ex);
-                                        latch.countDown();
-                                    } else {
-                                        Launcher.LOG.warning("Unknown state: " + newValue);
-                                    }
-                                }
-                            });
-                    LOG.warning("LOADING: " + RFileOperations.readResourceAsString("/blockly/blockly-minimized.html"));
-                    webEngine.loadContent(RFileOperations.readResourceAsString("/blockly/blockly-minimized.html"));
-                } catch (Exception e) {
-                    fn10.bedrockr.Launcher.LOG.log(java.util.logging.Level.SEVERE, "Exception thrown", e);
-                }
-            });
-            try {
-                if (!latch.await(10000, TimeUnit.MILLISECONDS)) {
-                    loading.setAlwaysOnTop(false);
-                    JOptionPane.showMessageDialog(loading,
-                            "Failed to load blockly; you will not be able to build scripts!", "Blockly Error",
-                            JOptionPane.ERROR_MESSAGE);
-                }
-            } catch (InterruptedException e) {
-                fn10.bedrockr.Launcher.LOG.log(java.util.logging.Level.SEVERE, "Exception thrown", e);
-            }
-        } catch (Exception e) {
-            // this throws if javafx is already started. idk how to check if it is
-        }*/
+       
         // region Network init
         if (NETWORK_HANDLER.isOnline()) {
             //region Check for updates
@@ -241,9 +184,9 @@ public class Launcher {
         loading.ProgressText.setText("Checking arguments...");
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
-            if (arg.startsWith(">")) {
+            if (arg.startsWith("--")) {
                 switch (arg) {
-                    case ">wpf":
+                    case "--wpf":
                         File file;
                         if ((file = Paths.get(args[i + 1]).toFile()).exists()) {
                             if (file.getPath().endsWith(RFileOperations.WPFFILENAME)) {
@@ -255,6 +198,8 @@ public class Launcher {
                                     JOptionPane.showMessageDialog(loading, "Couldn't open up that WPF file!");
                                 }
                             }
+                        } else {
+                            //TODO: do something when the file is wrong
                         }
                         break;
                 }
