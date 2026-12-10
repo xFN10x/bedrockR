@@ -25,10 +25,10 @@ repositories {
     maven { url = uri("https://jitpack.io") }
 }
 
-val strVersion = "a3.0PRE3"
-val winVer = "0.9.4"
-val numVer = 10
-var installerVer = 0
+val strVersion = providers.gradleProperty("strVersion").get()
+val winVer = providers.gradleProperty("winVer").get()
+val numVer = providers.gradleProperty("numVer").get()
+var installerVer = providers.gradleProperty("installerVer").get()
 
 buildscript {
     repositories {
@@ -68,7 +68,8 @@ application {
     mainClass = "fn10.bedrockr.Launcher"
 }
 
-tasks.register<Task>("createInstallerBundle") {
+tasks.register("createInstallerBundle") {
+    description = "Zip the JDK, and bedrockR into br-csharp/installer/assets/bundle, along with a json file. Make sure to run this before publishing the installer."
     dependsOn("shadowJar")
     doLast {
         val bundleExportPath = rootDir.resolve("br-csharp/installer/assets/bundle").toPath()

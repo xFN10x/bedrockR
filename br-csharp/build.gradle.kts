@@ -1,3 +1,8 @@
+val strVersion = providers.gradleProperty("strVersion").get()
+val winVer = providers.gradleProperty("winVer").get()
+val numVer = providers.gradleProperty("numVer").get()
+var installerVer = providers.gradleProperty("installerVer").get()
+
 tasks.register("assembleInstaller") {
     description = ""
     dependsOn(":core:shadowJar", ":core:createInstallerBundle")
@@ -37,6 +42,10 @@ tasks.register("packageInstaller") {
     dependsOn(":br-csharp:assembleInstaller")
     doLast {
         val publishCmd = ProcessBuilder("dotnet","publish","installer", "-o","build\\").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
-        strV
+        val pi = publishCmd.start()
+        pi.inputStream.transferTo(System.out)
+        pi.waitFor(15, TimeUnit.SECONDS)
+        if (pi.exitValue() != 0) throw GradleException("Failed to publish installer.")
+        println("Publishing installer...")
     }
 }
