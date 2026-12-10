@@ -3,7 +3,7 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0-windows</TargetFramework>
-
+        
         <PublishSingleFile>true</PublishSingleFile>
         <SelfContained>true</SelfContained>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -15,11 +15,14 @@
         <Nullable>enable</Nullable>
 
         <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+        <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
+        <Company>xFN10x</Company>
+        <Product>bedrockR Installer</Product>
+        
         <StartupObject>bedrockRInstall.Installer</StartupObject>
         <PlatformTarget>AnyCPU</PlatformTarget>
         <SignAssembly>False</SignAssembly>
         <IncludeNativeLibrariesForSelfExtract>True</IncludeNativeLibrariesForSelfExtract>
-        <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
         <RootNamespace>bedrockRInstall</RootNamespace>
         <ApplicationIcon>assets\icon.ico</ApplicationIcon>
     </PropertyGroup>
@@ -29,8 +32,9 @@
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-        <DebugType>none</DebugType>
         <DebugSymbols>false</DebugSymbols>
+        <DebugType>none</DebugType>
+        <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
     </PropertyGroup>
 
     <ItemGroup>
