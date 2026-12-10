@@ -8,21 +8,20 @@
         <SelfContained>true</SelfContained>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
         <PublishReadyToRun>true</PublishReadyToRun>
-        <PublishAot>true</PublishAot>
         <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
 
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
 
         <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
-        <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
+        <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
         <Company>xFN10x</Company>
         <Product>bedrockR Installer</Product>
         
         <StartupObject>bedrockRInstall.Installer</StartupObject>
         <PlatformTarget>AnyCPU</PlatformTarget>
-        <SignAssembly>False</SignAssembly>
-        <IncludeNativeLibrariesForSelfExtract>True</IncludeNativeLibrariesForSelfExtract>
+        <SignAssembly>false</SignAssembly>
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
         <RootNamespace>bedrockRInstall</RootNamespace>
         <ApplicationIcon>assets\icon.ico</ApplicationIcon>
     </PropertyGroup>
@@ -44,7 +43,6 @@
 
     <ItemGroup>
         <PackageReference Include="Eto.Forms" Version="2.13.0"/>
-        <PackageReference Include="Eto.Platform.Gtk" Version="2.13.0"/>
         <PackageReference Include="Eto.Platform.Wpf" Version="2.13.0"/>
         <PackageReference Include="UACHelper" Version="1.3.0.5"/>
         <PackageReference Include="WindowsShortcutFactory" Version="1.2.0"/>

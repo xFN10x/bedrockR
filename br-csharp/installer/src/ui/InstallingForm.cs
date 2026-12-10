@@ -8,7 +8,6 @@ using bedrockRInstall.util;
 using bedrockRInstall.util.records;
 using Eto.Drawing;
 using Eto.Forms;
-using GLib;
 using Microsoft.Win32;
 using WindowsShortcutFactory;
 using Application = Eto.Forms.Application;

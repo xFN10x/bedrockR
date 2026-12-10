@@ -1,3 +1,7 @@
+import org.apache.tools.ant.util.FileUtils
+import java.nio.file.Files
+import java.nio.file.Paths
+
 val strVersion = providers.gradleProperty("strVersion").get()
 val winVer = providers.gradleProperty("winVer").get()
 val numVer = providers.gradleProperty("numVer").get()
@@ -39,13 +43,49 @@ tasks.register("assembleInstaller") {
     }
 }
 tasks.register("packageInstaller") {
+    description = ""
     dependsOn(":br-csharp:assembleInstaller")
     doLast {
-        val publishCmd = ProcessBuilder("dotnet","publish","installer", "-o","build\\").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
+        println("Publishing installer...")
+        val publishCmd = ProcessBuilder("dotnet","publish","installer", "-o","build\\win-installer\\").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
         val pi = publishCmd.start()
         pi.inputStream.transferTo(System.out)
         pi.waitFor(15, TimeUnit.SECONDS)
         if (pi.exitValue() != 0) throw GradleException("Failed to publish installer.")
-        println("Publishing installer...")
+        Files.move(Paths.get("build\\win-installer\\installer.exe"),Paths.get("build\\win-installer\\bedrockR-${strVersion}-installer"))
+        println("Published installer.")
     }
+}
+
+tasks.register<Copy>("packagePortableWin") {
+    description = ""
+    dependsOn(":core:shadowJar")
+}
+
+tasks.register<Copy>("copyJdkToPortableWin") {
+    description = ""
+    dependsOn(":core:shadowJar")
+    from(System.getProperty("java.home"))
+    into(rootDir.resolve("br-csharp/build/win-portable/jdk"))
+}
+
+tasks.register<Copy>("copyJarToPortableWin") {
+    description = ""
+    dependsOn(":core:shadowJar")
+    from(rootDir.resolve("core/build/builtJars/bedrockR-${strVersion}.jar"))
+    into(rootDir.resolve("br-csharp/build/win-portable/bin"))
+}
+
+tasks.register<Copy>("copyJdkToPortableLinux") {
+    description = ""
+    dependsOn(":core:shadowJar")
+    from(System.getProperty("java.home"))
+    into(rootDir.resolve("br-csharp/build/lin-portable/jdk"))
+}
+
+tasks.register<Copy>("copyJarToPortableLixus") {
+    description = ""
+    dependsOn(":core:shadowJar")
+    from(rootDir.resolve("core/build/builtJars/bedrockR-${strVersion}.jar"))
+    into(rootDir.resolve("br-csharp/build/lin-portable/bin"))
 }
