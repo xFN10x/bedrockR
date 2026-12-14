@@ -6,3 +6,5 @@ rootProject.name = "bedrockR"
 
 include("core")
 include("br-csharp")
+
+include("updater")

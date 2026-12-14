@@ -7,14 +7,18 @@ val winVer = providers.gradleProperty("winVer").get()
 val numVer = providers.gradleProperty("numVer").get()
 var installerVer = providers.gradleProperty("installerVer").get()
 
+fun prob(vararg command: String): ProcessBuilder {
+    return ProcessBuilder(*command).redirectErrorStream(true).directory(rootDir.resolve("br-csharp"));
+}
+
 tasks.register("assembleInstaller") {
     description = ""
     dependsOn(":core:shadowJar", ":core:createInstallerBundle")
     doLast {
-        val buildBootstrap = ProcessBuilder("dotnet","build","bootstrap").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
-        val pubBootstrap = ProcessBuilder("dotnet","publish","bootstrap", "-o","installer\\assets\\bootstrap\\").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
-        val addIconsToBoostrap = ProcessBuilder(rootDir.resolve("br-csharp").resolve("InsertIcons.exe").absolutePath,"installer/assets/bootstrap/bootstrap.exe","bootstrap/icons/").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
-        val buildInstaller = ProcessBuilder("dotnet","build","installer").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
+        val buildBootstrap = prob("dotnet","build","bootstrap")
+        val pubBootstrap = prob("dotnet","publish","bootstrap", "-o","installer\\assets\\bootstrap\\")
+        val addIconsToBoostrap = prob(rootDir.resolve("br-csharp").resolve("InsertIcons.exe").absolutePath,"installer/assets/bootstrap/bootstrap.exe","bootstrap/icons/")
+        val buildInstaller = prob("dotnet","build","installer")
 
 
         val bb = buildBootstrap.start()
@@ -47,7 +51,7 @@ tasks.register("packageInstaller") {
     dependsOn(":br-csharp:assembleInstaller")
     doLast {
         println("Publishing installer...")
-        val publishCmd = ProcessBuilder("dotnet","publish","installer", "-o","build\\win-installer\\").redirectErrorStream(true).directory(rootDir.resolve("br-csharp"))
+        val publishCmd = prob("dotnet","publish","installer", "-o","build\\win-installer\\", "-p:AssemblyName=bedrockR-${strVersion}-installer")
         val pi = publishCmd.start()
         pi.inputStream.transferTo(System.out)
         pi.waitFor(15, TimeUnit.SECONDS)
@@ -57,9 +61,19 @@ tasks.register("packageInstaller") {
     }
 }
 
-tasks.register<Copy>("packagePortableWin") {
+tasks.register("packagePortableWin") {
     description = ""
-    dependsOn(":core:shadowJar")
+    dependsOn(":br-csharp:copyJdkToPortableWin",":br-csharp:copyJarToPortableWin")
+    doLast {
+        val pubBootstrap = prob("dotnet","publish","bootstrap", "-o","build\\win-portable\\")
+        println("Publishing bootstrap...")
+        val pb = pubBootstrap.start()
+        pb.inputStream.transferTo(System.out)
+        pb.waitFor(15, TimeUnit.SECONDS)
+        if (pb.exitValue() != 0) throw GradleException("Failed to publish bootstrap.")
+        println("Published bootstrap.")
+
+    }
 }
 
 tasks.register<Copy>("copyJdkToPortableWin") {
@@ -73,19 +87,18 @@ tasks.register<Copy>("copyJarToPortableWin") {
     description = ""
     dependsOn(":core:shadowJar")
     from(rootDir.resolve("core/build/builtJars/bedrockR-${strVersion}.jar"))
-    into(rootDir.resolve("br-csharp/build/win-portable/bin"))
+    into(rootDir.resolve("br-csharp/build/win-portable/bin/"))
+    rename("bedrockR-${strVersion}.jar", "bedrockR.jar")
 }
 
 tasks.register<Copy>("copyJdkToPortableLinux") {
     description = ""
-    dependsOn(":core:shadowJar")
     from(System.getProperty("java.home"))
     into(rootDir.resolve("br-csharp/build/lin-portable/jdk"))
 }
 
 tasks.register<Copy>("copyJarToPortableLixus") {
     description = ""
-    dependsOn(":core:shadowJar")
     from(rootDir.resolve("core/build/builtJars/bedrockR-${strVersion}.jar"))
     into(rootDir.resolve("br-csharp/build/lin-portable/bin"))
 }
