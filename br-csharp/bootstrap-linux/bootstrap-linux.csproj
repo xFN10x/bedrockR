@@ -1,0 +1,35 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <RootNamespace>bootstrap_linux</RootNamespace>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+
+
+        <PublishSingleFile>true</PublishSingleFile>
+        <SelfContained>true</SelfContained>
+        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <PublishAot>true</PublishAot>
+
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <AssemblyTitle>bedrockR</AssemblyTitle>
+
+        <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+        <SignAssembly>false</SignAssembly>
+        <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
+        <ApplicationIcon>icons\exe_fs.ico</ApplicationIcon>
+        <Company>xFN10x</Company>
+        <Product>bedrockR</Product>
+
+        <StackTraceSupport>false</StackTraceSupport>
+        <OptimizationPreference>Size</OptimizationPreference>
+        <UseSystemResourceKeys>true</UseSystemResourceKeys>
+        <EventSourceSupport>false</EventSourceSupport>
+        <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+        <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+        <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
+    </PropertyGroup>
+
+</Project>
