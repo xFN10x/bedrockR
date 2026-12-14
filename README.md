@@ -33,13 +33,14 @@ how it doesn't have the best Bedrock modding in it.
 
 Since bedrockR is made in Java, it is available for any computer that can run Java 25.
 
-If you are on Debian or Windows, you can download one of the installers, or portable version in
-the [releases section](https://github.com/xFN10x/bedrockR/releases).
+You can download the Jar, AppImage, Deb, and Exe from the [releases section](https://github.com/xFN10x/bedrockR/releases).
+
+> [!NOTE]
+> Versions of bedrockR before a3.0 **do not include AppImage builds.**
+
 
 Or, for an even simpler download, go to [the bedrockR Website](https://bedrockr.xplate.dev/download) to download the
 latest version.
-
-**If none of these builds are for your platform,** you can use the JAR file. You run the jar by opening it with your Java 25 JDK.
 
 ## Source Code
 
@@ -50,13 +51,13 @@ bedrockR (versions a1.0 - a1.5) were made in VSCode with the built-in Java exten
 DSL) for dependency management.
 
 > [!IMPORTANT]
-> bedrockR Mobile is a _seperate program,_ read its source code instructions
+> bedrockR Mobile is a _separate program,_ read its source code instructions
 on [its repository](https://github.com/xFN10x/bedrockR-Mobile)
 
 ### Maven
 
 _(since a2.0)_
-You can use bedrockR's addon creation code in your own projects! This code can be used for:
+You can use bedrockR's addon creation code in your own java projects! This code can be used for:
 
 - Porting bedrockR to other platforms
 - Creating a CLI interface
@@ -71,35 +72,40 @@ Click the badge above to go to the Jitpack page where it will tell you on how to
 
 ### Building
 
-#### JAR
+#### Installer (Windows Only)
 
-Building a JAR can be done with one command.
+For Windows, you can create an EXE installer to install bedrockR to your Program Files, and add registry entries.
 
-- Run the command: `./gradlew shadowJar`
+You can do that by running `./gradlew :br-csharp:packageInstallerWin`. It out puts to `br-csharp/build/win-installer`.
 
-- Now you should be able to find the JAR in `build/builtJars`
+#### Portable (Windows, Linux)
 
-#### Distribution copies
+You can create portable versions of bedrockR for if you don't have Java 25 installed, and/or you don't want the jar.
 
-The following commands can be used to make certain builds of bedrockR.
+For Windows, run `./gradlew :br-csharp:packagePortableWin`. This outputs to `br-csharp/build/win-portable/`.
 
-`./gradlew jpackage` - Make an installer based on your OS.
+For Debian/Ubuntu, run `./gradlew :br-csharp:packagePortableDeb`. This outputs to `br-csharp/build/deb-portable/`.
 
-`./gradlew jpackagePORTABLE` - Make a portable copy of bedrockR for your platform.
+Also for Linux, you can create an AppImage using `./gradlew :br-csharp:packagePortableAppImg`. This outputs to `br-csharp/build/lin-portable/`.
 
-Now check `build/builtDist`, and you should see your platform's distribution. (NOTE: THIS DIRECTORY CAN ONLY HOLD ONE
-DISTRO AT A TIME)
+#### Jar
+
+You can build bedrockR as a Jar for convenience, or for if your platform doesn't support the native builds.
+
+- Run the command: `./gradlew :core:shadowJar`
+
+- Now you should be able to find the JAR in `core/build/builtJars`
 
 #### Libraries
 
 Since a2.0, bedrockR's codebase was reworked to be fully cross-platform. With the following command, you can make a JAR
 with only the backend code. This means that you can port bedrockR to any device that can run Java 25.
 
-Use `./gradlew mavenJar` to make this jar. It will be found in `build/mavenLibs`.
+Use `./gradlew :core:mavenJar` to make this jar. It will be found in `core/build/mavenLibs`.
 
-**This isn't the recommended way to use this jar. You should use the Maven library from Jitpack instead.**
+**It's reccomended that you use the [Jitpack](https://jitpack.io/#xFN10x/bedrockR) maven repo to use this jar.**
 
-> _bedrockR is not assocaited with Mojang AB, or Microsoft Corp._ <br/>
+> _bedrockR is not associated with Mojang AB, or Microsoft Corp._ <br/>
 > _"Minecraft" and the Minecraft Logo are trademarks of Mojang AB._
 >
 >***bedrockR © Copyright 2025-26 xFN10x (Damien K.)***

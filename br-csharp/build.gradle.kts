@@ -29,24 +29,24 @@ tasks.register("assembleInstaller") {
 
         val pb = pubBootstrap.start()
         pb.inputStream.transferTo(System.out)
-        pb.waitFor(15, TimeUnit.SECONDS)
+        pb.waitFor(3, TimeUnit.MINUTES)
         if (pb.exitValue() != 0) throw GradleException("Failed to publish bootstrap.")
         println("Published bootstrap...")
 
         val aditb = addIconsToBoostrap.start()
         aditb.inputStream.transferTo(System.out)
-        aditb.waitFor(15, TimeUnit.SECONDS)
+        aditb.waitFor(3, TimeUnit.MINUTES)
         if (aditb.exitValue() != 0) throw GradleException("Failed to add icons")
         println("Added icons to boostrap...")
 
         val bi = buildInstaller.start()
         bi.inputStream.transferTo(System.out)
-        bi.waitFor(15, TimeUnit.SECONDS)
+        bi.waitFor(3, TimeUnit.MINUTES)
         if (bi.exitValue() != 0) throw GradleException("Failed to build installer.")
         println("Built installer...")
     }
 }
-tasks.register("packageInstaller") {
+tasks.register("packageInstallerWin") {
     description = ""
     dependsOn(":br-csharp:assembleInstaller")
     doLast {
@@ -54,9 +54,8 @@ tasks.register("packageInstaller") {
         val publishCmd = prob("dotnet","publish","installer", "-o","build\\win-installer\\", "-p:AssemblyName=bedrockR-${strVersion}-installer")
         val pi = publishCmd.start()
         pi.inputStream.transferTo(System.out)
-        pi.waitFor(15, TimeUnit.SECONDS)
+        pi.waitFor(3, TimeUnit.MINUTES)
         if (pi.exitValue() != 0) throw GradleException("Failed to publish installer.")
-        Files.move(Paths.get("build\\win-installer\\installer.exe"),Paths.get("build\\win-installer\\bedrockR-${strVersion}-installer"))
         println("Published installer.")
     }
 }
