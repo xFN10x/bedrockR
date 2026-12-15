@@ -4,6 +4,7 @@ using System.Text;
 using Meziantou.Framework.Win32;
 using Microsoft.Win32;
 
+
 //region
 uint MB_OK = 0x00000000;
 uint MB_OKCANCEL = 0x00000001;
@@ -60,7 +61,6 @@ int IDHELP = 9;
 int IDTRYAGAIN = 10;
 int IDCONTINUE = 11;
 int IDTIMEOUT = 32000;
-//endregion
 
 [DllImport("user32.dll", EntryPoint = "MessageBoxA")]
 static extern int MessageBoxA(

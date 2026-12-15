@@ -1,5 +1,4 @@
 <Solution>
-    <Project Path="bootstrap-linux/bootstrap-linux.csproj" />
     <Project Path="bootstrap/bootstrap.csproj" Id="04fcafae-e391-4bac-aed2-9da3a64bd953" />
     <Project Path="installer/installer.csproj">
         <Deploy Solution="Release|*" />
