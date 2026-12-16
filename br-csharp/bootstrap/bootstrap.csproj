@@ -43,6 +43,7 @@
 
     <ItemGroup>
         <Compile Include="Bootstrap.cs"/>
+        <Compile Include="src\AbstractBoostrap.cs" />
     </ItemGroup>
 
     <ItemGroup>
