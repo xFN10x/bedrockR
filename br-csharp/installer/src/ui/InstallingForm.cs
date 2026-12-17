@@ -174,12 +174,13 @@ public class InstallingForm : Dialog
         var jarDir = installFolder.CreateSubdirectory("bin");
         var otherDir = installFolder.CreateSubdirectory("etc");
         var tempDir = installFolder.CreateSubdirectory("temp");
-        var installInfo = File.Create($@"{installFolder.FullName}\.installinfo");
+        using var installInfo = File.Create($@"{installFolder.FullName}\.installinfo");
         var exeLoc = $@"{installFolder.FullName}\bedrockR.exe";
         Step("Created install folders");
         var installInfoRec =
             new InstallInfo(DateTime.Now, InstallInfoStatus.InProgress, FileUtils.installerVer, bundleInfo);
         installInfo.Write(Encoding.UTF8.GetBytes(FileUtils.Json(installInfoRec, JsonContext.Default.InstallInfo)));
+        installInfo.Close();
         Step("Created install info.", "<");
 
         try
@@ -206,6 +207,14 @@ public class InstallingForm : Dialog
 
         InstallRegistry(bundleInfo, installFolder);
         InstallShortcuts(exeLoc);
+        
+        //set the install info again 
+        using var installInfo2 = File.Open($@"{installFolder.FullName}\.installinfo", FileMode.Truncate);
+        var installInfoFinal =
+            new InstallInfo(DateTime.Now, InstallInfoStatus.Done, FileUtils.installerVer, bundleInfo);
+        installInfo2.Write(Encoding.UTF8.GetBytes(FileUtils.Json(installInfoFinal, JsonContext.Default.InstallInfo)));
+        installInfo2.Close();
+        Step("Finished.");
     }
 
     protected void InstallRegistry(JsonVersionInfo versionInfo, DirectoryInfo installedDir)

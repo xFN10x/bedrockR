@@ -5,7 +5,7 @@ using Meziantou.Framework.Win32;
 using Microsoft.Win32;
 
 
-//region
+
 uint MB_OK = 0x00000000;
 uint MB_OKCANCEL = 0x00000001;
 uint MB_ABORTRETRYIGNORE = 0x00000002;

@@ -13,18 +13,40 @@ public abstract class AbstractBoostrap
     public static readonly int MSG_BOX_CHOICES_YN = 2;
     public static readonly int MSG_BOX_CHOICES_YNC = 3;
     
+    public enum InstallType {INSTALLED, PORTABLE, UNKNOWN}
+    
     public abstract int ShowMsgBox(string title, string msg, int type, int choices);
     
     public abstract int Uninstall();
     public abstract int StartNormal();
     public abstract int StartUpdate();
 
-    public JsonNode? GetInstallnfo()
+    public static JsonObject? GetInstallInfo()
     {
         var exeFolder = Path.GetDirectoryName(Environment.ProcessPath);
         if (exeFolder == null) return null;
         var installInfoFile = $"{exeFolder}/.installinfo";
-
-        return null;
+        return JsonNode.Parse(installInfoFile) as JsonObject;
     }
-}
+
+    public static InstallType GetInstallType()
+    {
+        var installInfo = GetInstallInfo();
+        if (installInfo == null) return InstallType.UNKNOWN;
+        
+        installInfo.TryGetPropertyValue("Detail", out var detail);
+        if (detail == null) return InstallType.UNKNOWN;
+        
+        switch (detail.GetValue<string>())
+        {
+            case "installed":
+                return InstallType.INSTALLED;
+            
+            case "portable":
+                return InstallType.PORTABLE;
+            
+            default:
+                return InstallType.UNKNOWN;
+        }
+    }
+} 
