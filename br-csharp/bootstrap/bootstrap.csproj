@@ -31,6 +31,14 @@
         <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
     </PropertyGroup>
 
+    <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
+        <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+        <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
+    </PropertyGroup>
+    
+    
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
         <DebugType>portable</DebugType>
     </PropertyGroup>
@@ -42,14 +50,17 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Include="Bootstrap.cs"/>
-        <Compile Include="src\AbstractBoostrap.cs" />
-        <Compile Include="src\WinBoostrap.cs" />
+        <Compile Include="src\AbstractBoostrap.cs"/>
+        <Compile Include="src\Entry.cs"/>
+
+        <Compile Include="src\WinBoostrap.cs" Condition="'$(RuntimeIdentifier)' == 'win-x64'"/>
+        <Compile Include="src\LinBoostrap.cs" Condition="'$(RuntimeIdentifier)' == 'linux-x64'"/>
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Meziantou.Framework.Win32.Jobs" Version="4.0.12"/>
-        <PackageReference Include="UACHelper" Version="1.3.0.5"/>
+        <PackageReference Include="Eto.Platform.Gtk" Version="2.13.0" Condition="'$(RuntimeIdentifier)' == 'linux-x64'" />
+        <PackageReference Include="Meziantou.Framework.Win32.Jobs" Version="4.0.12" Condition="'$(RuntimeIdentifier)' == 'win-x64'"/>
+        <PackageReference Include="UACHelper" Version="1.3.0.5" Condition="'$(RuntimeIdentifier)' == 'win-x64'"/>
     </ItemGroup>
 
 </Project>

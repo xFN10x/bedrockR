@@ -3,7 +3,7 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0-windows</TargetFramework>
-        
+
         <PublishSingleFile>true</PublishSingleFile>
         <SelfContained>true</SelfContained>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -17,7 +17,7 @@
         <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
         <Company>xFN10x</Company>
         <Product>bedrockR Installer</Product>
-        
+
         <StartupObject>bedrockRInstall.Installer</StartupObject>
         <PlatformTarget>AnyCPU</PlatformTarget>
         <SignAssembly>false</SignAssembly>

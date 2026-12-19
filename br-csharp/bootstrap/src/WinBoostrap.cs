@@ -1,10 +1,16 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using Meziantou.Framework.Win32;
+using Microsoft.Win32;
 
 namespace bootstrap;
 
-
+[SupportedOSPlatform("windows")]
 public class WinBoostrap : AbstractBoostrap
 {
+    #region Native Constants
+
     private static readonly uint MB_OK = 0x00000000;
     private static readonly uint MB_OKCANCEL = 0x00000001;
     private static readonly uint MB_ABORTRETRYIGNORE = 0x00000002;
@@ -61,6 +67,8 @@ public class WinBoostrap : AbstractBoostrap
     private static readonly int IDCONTINUE = 11;
     private static readonly int IDTIMEOUT = 32000;
 
+    #endregion
+
     [DllImport("user32.dll", EntryPoint = "MessageBoxA")]
     static extern int MessageBoxA(
         IntPtr hWnd,
@@ -68,24 +76,137 @@ public class WinBoostrap : AbstractBoostrap
         string lpCaption,
         uint uType
     );
+
+    private static readonly string DefaultPath = @"C:\Program Files\bedrockR";
+    private static readonly JobObject MainJob = new JobObject();
     
     public override int ShowMsgBox(string title, string msg, int type, int choices)
     {
         return MessageBoxA(IntPtr.Zero, msg, title, (uint)type | (uint)choices);
     }
 
-    public override int Uninstall()
+    public new int Uninstall()
     {
-        throw new NotImplementedException();
+        var uninstall = true;
+        if (!args.Contains("-uninstallskip"))
+        {
+            var respo = MessageBoxA(IntPtr.Zero,
+                "Are you sure you want to uninstall bedrockR?",
+                "Uninstall bedrockR?", MB_YESNO | MB_ICONQUESTION | MB_SYSTEMMODAL);
+            uninstall = respo == IDYES;
+        }
+
+        if (uninstall)
+        {
+            //check if admin
+            if (!UACHelper.UACHelper.IsElevated)
+            {
+                Console.WriteLine("Relaunching as admin...");
+
+                var proccessifno = new ProcessStartInfo
+                {
+                    FileName = Environment
+                        .ProcessPath, // Use Assembly.GetExecutingAssembly().Location for older .NET Framework
+                    UseShellExecute = true,
+                };
+                proccessifno.ArgumentList.Add("-uninstallskip");
+                foreach (var arg in args)
+                {
+                    proccessifno.ArgumentList.Add(arg);
+                }
+
+                UACHelper.UACHelper.StartElevated(proccessifno);
+                return 0;
+            }
+
+            //remove files
+            if (Directory.GetCurrentDirectory() != DefaultPath)
+            {
+                var respo2 = MessageBoxA(IntPtr.Zero,
+                    $"The installation path is not the default path. Are you sure you want this directory ({Directory.GetCurrentDirectory()}) to be deleted?",
+                    "Confirm", MB_OKCANCEL | MB_ICONWARNING | MB_SYSTEMMODAL);
+                if (respo2 != MB_OK) return 0;
+            }
+
+            var deleteInstallFolderProInfo = new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                ArgumentList = { "/c", "rmdir", "/s", "/q", Directory.GetCurrentDirectory() },
+                UseShellExecute = true
+            };
+            //Directory.Delete(Directory.GetCurrentDirectory(), true);
+            //remove shortcuts
+            var desktopSP = @$"{Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)}\bedrockR.lnk";
+            var startMenuSP =
+                @$"{Environment.GetFolderPath(Environment.SpecialFolder.StartMenu)}\Programs\xFN10x\bedrockR\";
+            if (File.Exists(desktopSP)) File.Delete(desktopSP);
+            if (Directory.Exists(startMenuSP)) Directory.Delete(startMenuSP, true);
+            //remove registry uninstall 
+            var uninstallEntry = /*local machine*/@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\bedrockR";
+            Registry.LocalMachine.DeleteSubKey(uninstallEntry, false);
+            //remove file associations
+
+            Process.Start(deleteInstallFolderProInfo);
+            MessageBoxA(IntPtr.Zero,
+                "bedrockR has been uninstalled.",
+                "aww", MB_OK | MB_ICONINFORMATION | MB_SYSTEMMODAL);
+        }
+
+        return 0;
     }
 
     public override int StartNormal()
     {
-        throw new NotImplementedException();
+        MainJob.SetLimits(new JobObjectLimits
+        {
+            Flags = JobObjectLimitFlags.DieOnUnhandledException |
+                    JobObjectLimitFlags.KillOnJobClose,
+        });
+
+        using var currentProcess = Process.GetCurrentProcess();
+        MainJob.AssignProcess(currentProcess);
+
+        Console.WriteLine("bedrockR Bootstrap is ready.");
+        
+        return StartJava();
     }
 
-    public override int StartUpdate()
+    // public new int StartUpdate()
+    // {
+    //     throw new NotImplementedException();
+    // }
+
+    public override string GetExecutableDirectory()
     {
-        throw new NotImplementedException();
+        return Path.GetDirectoryName(Environment.ProcessPath) ?? DefaultPath;
+    }
+
+    public override string GetDebuggingDirectory()
+    {
+        return DefaultPath;
+    }
+
+    public override void OnJavaNonZeroExit(int exit)
+    {
+        var respo = ShowMsgBox($"bedrockR exited with non-zero code {exit}",
+            "bedrockR exited with a non-zero exit code. You should report this issue on Github https://github.com/xFN10x/bedrockR/issues.\n\nDo you want to open the logs to see a more detailed error?",
+            MSG_BOX_TYPE_ERROR, MSG_BOX_CHOICES_OK);
+        if (respo == MSG_BOX_RESP_OK)
+        {
+            //get latest log
+            var logsDir = @"%USERPROFILE%\.bedrockR\logs";
+            Dictionary<DateTime, string> logs = new();
+            foreach (var file in Directory.GetFiles(Environment.ExpandEnvironmentVariables(logsDir), "*.log"))
+            {
+                logs.Add(File.GetCreationTime(file), file);
+            }
+
+            Process.Start(new ProcessStartInfo("notepad.exe", logs.Values.Last()));
+        }
+    }
+
+    public override void OnJavaStart(Process proc)
+    {
+        MainJob.AssignProcess(proc);
     }
 }

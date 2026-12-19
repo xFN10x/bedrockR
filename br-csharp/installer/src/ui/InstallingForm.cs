@@ -207,7 +207,7 @@ public class InstallingForm : Dialog
 
         InstallRegistry(bundleInfo, installFolder);
         InstallShortcuts(exeLoc);
-        
+
         //set the install info again 
         using var installInfo2 = File.Open($@"{installFolder.FullName}\.installinfo", FileMode.Truncate);
         var installInfoFinal =
